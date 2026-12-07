@@ -1,0 +1,98 @@
+/* 爸妈办事我帮忙 —— 全局样式（移动端优先 / 长者友好：大字号、大按钮、高对比度、无广告无弹窗） */
+
+:root {
+  --color-bg: #FBFAF6;
+  --color-text: #161616;
+  --color-text-muted: #5C5C5C;
+  --color-primary: #108765;
+  --color-primary-dark: #0A6B4F;
+  --color-primary-soft: #E6F5EF;
+  --color-accent: #F59E0B;
+  --color-border: #E4E1D8;
+  --color-card: #FFFFFF;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 4px 16px rgba(22, 22, 22, 0.06);
+  --font: "PingFang SC", "Microsoft YaHei", "Heiti SC", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* 长者「大字」模式：在首页切换，放大各页关键文字 */
+html.text-large .hero h1 { font-size: 38px; }
+html.text-large .flow-title { font-size: 25px; }
+html.text-large .flow-sub { font-size: 18px; }
+html.text-large .step-title { font-size: 30px; }
+html.text-large .step-detail { font-size: 22px; }
+html.text-large .script-text { font-size: 20px; }
+html.text-large .done-btn { font-size: 23px; }
+html.text-large .voice-btn { font-size: 21px; }
+html.text-large .room-code { font-size: clamp(18px, 5.4vw, 26px); }
+html.text-large .name { font-size: 22px; }
+html.text-large .now-title { font-size: 23px; }
+html.text-large .now-detail,
+html.text-large .now-script-text { font-size: 18px; }
+html.text-large .photo-title { font-size: 20px; }
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font);
+  font-size: 20px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+/* 通用容器：手机宽度居中，桌面端不拉伸过宽 */
+.container {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* 可访问性：焦点可见 */
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* 可访问性：跟随系统「减少动态效果」设置 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

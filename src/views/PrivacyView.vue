@@ -1,0 +1,132 @@
+<template>
+  <div class="privacy-page">
+    <div class="topbar">
+      <button class="back" @click="goBack">← 返回</button>
+      <span class="title">隐私说明</span>
+    </div>
+
+    <div class="container">
+      <section class="card">
+        <h2>这个工具会记下什么</h2>
+        <ul>
+          <li>办事进度：哪几步已经做完</li>
+          <li>你主动拍的照片：只在你点「发送给子女核对」后，才会上传</li>
+          <li>一个随机房间号：用来把爸妈端和子女端对应起来</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>不会收集什么</h2>
+        <ul>
+          <li>不做人脸识别，不采集身份证号</li>
+          <li>不读取位置、通讯录、相册（只有你点拍照时才会打开相机）</li>
+          <li>没有广告，也没有第三方数据统计</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>照片存在哪里</h2>
+        <p>
+          照片会先在你的手机上压缩，再存到腾讯云开发的数据库里，只有拿着同一个房间号链接的人能看到。
+          为了防止占用过大，照片会被压缩到约 720 像素宽。
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>数据保留多久</h2>
+        <p>
+          每个房间的数据默认保留 90 天，到期后会由云端自动清理。
+          如果中途点「重来一次」或删除照片，对应的进度和照片也会立刻清除。
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>怎么删除</h2>
+        <ul>
+          <li>操作端（爸妈这边）点「删除这张照片」即可立刻删除</li>
+          <li>清除浏览器数据可以清掉本机保存的进度</li>
+          <li>房间号就是钥匙：子女视图链接不要发到公开群里</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>拍照小提醒</h2>
+        <p>
+          尽量只拍办事页面（按钮、提示文字），不要拍到完整身份证号、银行卡号。
+          核对完照片后，建议让爸妈点一下「删除这张照片」。
+        </p>
+      </section>
+
+      <p class="foot-note">{{ disclaimer }}</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { useRouter } from 'vue-router'
+import flowsData from '@/data/flows.json'
+
+const router = useRouter()
+const disclaimer = flowsData.meta.disclaimer
+
+function goBack() {
+  if (window.history.length > 1) router.back()
+  else router.push({ name: 'home' })
+}
+</script>
+
+<style scoped>
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.back {
+  font-size: 18px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin: 18px 0;
+  box-shadow: var(--shadow);
+}
+.card h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--color-primary-dark);
+}
+.card p,
+.card li {
+  font-size: 17px;
+  line-height: 1.8;
+  color: #2a2a2a;
+}
+.card ul {
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.foot-note {
+  margin: 24px 0 40px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+}
+</style>

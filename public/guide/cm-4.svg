@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">选择参保地和就医地</text>
+<text x="110" y="210" font-size="22" fill="#6B6B6B">参保地（你交医保的城市）</text>
+<rect x="110" y="224" width="530" height="86" rx="16" fill="#fff" stroke="#E4E1D8"/>
+<text x="136" y="280" font-size="28" fill="#161616">广东省 深圳市</text>
+<path d="M584 260 l16 18 l16 -18" fill="none" stroke="#6B6B6B" stroke-width="4" stroke-linecap="round"/><text x="110" y="330" font-size="22" fill="#6B6B6B">就医地（你要看病的城市）</text>
+<rect x="110" y="344" width="530" height="86" rx="16" fill="#fff" stroke="#E4E1D8"/>
+<text x="136" y="400" font-size="28" fill="#161616">北京市</text>
+<path d="M584 380 l16 18 l16 -18" fill="none" stroke="#6B6B6B" stroke-width="4" stroke-linecap="round"/><text x="110" y="486" font-size="22" fill="#6B6B6B">备案类型一般选“临时外出就医”</text><rect x="110" y="560" width="530" height="88" rx="44" fill="#108765"/>
+<text x="375" y="616" text-anchor="middle" font-size="30" font-weight="700" fill="#fff">下一步</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以官方 App 为准</text>
+</svg>

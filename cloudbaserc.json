@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.cloudbase.net/cli/cloudbaserc.schema.json",
+  "envId": "decade-d9gavnjjjeede7c27",
+  "functionRoot": "cloudfunctions",
+  "functions": [
+    {
+      "name": "cleanup",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 20,
+      "memorySize": 256,
+      "triggers": [
+        {
+          "name": "daily-cleanup",
+          "type": "timer",
+          "config": "0 0 3 * * * *"
+        }
+      ]
+    }
+  ]
+}

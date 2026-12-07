@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">在应用商店搜索</text>
+<rect x="80" y="196" width="590" height="80" rx="40" fill="#F5F3EE" stroke="#E4E1D8"/>
+<circle cx="126" cy="236" r="14" fill="none" stroke="#6B6B6B" stroke-width="4"/>
+<line x1="136" y1="246" x2="150" y2="260" stroke="#6B6B6B" stroke-width="5" stroke-linecap="round"/>
+<text x="172" y="246" font-size="28" fill="#161616">国家医保服务平台</text><rect x="80" y="300" width="590" height="110" rx="20" fill="#fff" stroke="#F59E0B" stroke-width="4"/>
+<rect x="104" y="323" width="64" height="64" rx="16" fill="#E6F5EF"/>
+<circle cx="136" cy="355" r="18" fill="#108765"/>
+<text x="192" y="350" font-size="28" font-weight="600" fill="#161616">国家医保服务平台</text>
+<text x="192" y="386" font-size="20" fill="#6B6B6B">国家医疗保障局 · 官方</text>
+<rect x="540" y="320" width="112" height="36" rx="18" fill="#F59E0B"/><text x="596" y="345" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">选这个</text><rect x="80" y="424" width="590" height="110" rx="20" fill="#fff" stroke="#E4E1D8" stroke-width="2"/>
+<rect x="104" y="447" width="64" height="64" rx="16" fill="#F3F1EA"/>
+<circle cx="136" cy="479" r="18" fill="#C9C3B6"/>
+<text x="192" y="474" font-size="28" font-weight="600" fill="#161616">国家政务服务平台</text>
+<text x="192" y="510" font-size="20" fill="#6B6B6B">国务院办公厅</text>
+<rect x="80" y="548" width="590" height="110" rx="20" fill="#fff" stroke="#E4E1D8" stroke-width="2"/>
+<rect x="104" y="571" width="64" height="64" rx="16" fill="#F3F1EA"/>
+<circle cx="136" cy="603" r="18" fill="#C9C3B6"/>
+<text x="192" y="598" font-size="28" font-weight="600" fill="#161616">支付宝</text>
+<text x="192" y="634" font-size="20" fill="#6B6B6B">支付宝（中国）网络技术有限公司</text>
+<text x="375" y="736" text-anchor="middle" font-size="22" fill="#6B6B6B">下载带官方标识的那个</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以官方 App 为准</text>
+</svg>

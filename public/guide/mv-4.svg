@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">设置凭证密码</text>
+<text x="375" y="196" text-anchor="middle" font-size="28" font-weight="600" fill="#161616">设置 6 位数字密码</text>
+<text x="375" y="238" text-anchor="middle" font-size="21" fill="#6B6B6B">买药、看病刷码时要用，请记牢</text>
+<circle cx="225" cy="298" r="18" fill="#108765"/><circle cx="285" cy="298" r="18" fill="#108765"/><circle cx="345" cy="298" r="18" fill="#108765"/><circle cx="405" cy="298" r="18" fill="#E4E1D8"/><circle cx="465" cy="298" r="18" fill="#E4E1D8"/><circle cx="525" cy="298" r="18" fill="#E4E1D8"/><rect x="200" y="386" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="252" y="442" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">1</text><rect x="325" y="386" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="377" y="442" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">2</text><rect x="450" y="386" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="502" y="442" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">3</text><rect x="200" y="482" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="252" y="538" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">4</text><rect x="325" y="482" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="377" y="538" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">5</text><rect x="450" y="482" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="502" y="538" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">6</text><rect x="200" y="578" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="252" y="634" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">7</text><rect x="325" y="578" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="377" y="634" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">8</text><rect x="450" y="578" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="502" y="634" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">9</text><rect x="325" y="674" width="105" height="84" rx="18" fill="#F5F3EE"/>
+<text x="377" y="730" text-anchor="middle" font-size="30" font-weight="600" fill="#161616">0</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以官方 App 为准</text>
+</svg>

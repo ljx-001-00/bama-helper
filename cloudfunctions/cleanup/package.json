@@ -1,0 +1,9 @@
+{
+  "name": "cleanup",
+  "version": "1.0.0",
+  "description": "清理过期房间数据",
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "^4.2.1"
+  }
+}
