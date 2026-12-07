@@ -13,7 +13,7 @@
 
     <div class="notice" v-if="disclaimer">{{ disclaimer }}</div>
 
-    <div class="container">
+    <div class="container home-container">
       <ul class="flow-list">
         <li v-for="flow in flows" :key="flow.id" class="flow-card">
           <div class="flow-icon">{{ flow.icon }}</div>
@@ -153,10 +153,19 @@ function setFont(large) {
   line-height: 1.5;
 }
 .flow-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 16px;
   padding: 20px 0;
+}
+/* 桌面端两列展示，手机/平板保持单列 */
+@media (min-width: 900px) {
+  .home-container {
+    max-width: 1040px;
+  }
+  .flow-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .flow-card {
   display: flex;
