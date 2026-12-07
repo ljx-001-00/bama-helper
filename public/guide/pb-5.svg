@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">提交后确认生效</text>
+<circle cx="375" cy="270" r="70" fill="#E6F5EF"/>
+<path d="M342 270 l22 22 l44 -48" fill="none" stroke="#108765" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="375" y="400" text-anchor="middle" font-size="36" font-weight="700" fill="#108765">提交成功</text>
+<rect x="140" y="450" width="470" height="130" rx="20" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="170" y="500" font-size="23" fill="#6B6B6B">生效时间</text>
+<text x="580" y="500" text-anchor="end" font-size="23" font-weight="600" fill="#161616">以审核结果为准</text>
+<text x="170" y="550" font-size="23" fill="#6B6B6B">到账查询</text>
+<text x="580" y="550" text-anchor="end" font-size="23" font-weight="600" fill="#161616">看新卡余额</text>
+<rect x="140" y="610" width="470" height="90" rx="16" fill="#FFF7E6" stroke="#F0B46B"/>
+<text x="375" y="665" text-anchor="middle" font-size="23" font-weight="600" fill="#B45309">新卡收到钱之前，旧卡先别注销</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">以当地社保部门通知为准</text>
+</svg>

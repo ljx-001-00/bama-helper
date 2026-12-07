@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">先选对科室</text>
+<rect x="70" y="200" width="290" height="160" rx="20" fill="#E6F5EF" stroke="#108765" stroke-width="2"/>
+<text x="215" y="265" text-anchor="middle" font-size="30" font-weight="700" fill="#108765">内科</text>
+<text x="215" y="310" text-anchor="middle" font-size="20" fill="#6B6B6B">心慌、咳嗽、肠胃不适</text>
+<rect x="390" y="200" width="290" height="160" rx="20" fill="#fff" stroke="#E4E1D8" stroke-width="2"/>
+<text x="535" y="265" text-anchor="middle" font-size="30" font-weight="700" fill="#161616">外科</text>
+<text x="535" y="310" text-anchor="middle" font-size="20" fill="#6B6B6B">扭伤、包块、伤口</text>
+<rect x="70" y="390" width="290" height="160" rx="20" fill="#fff" stroke="#E4E1D8" stroke-width="2"/>
+<text x="215" y="455" text-anchor="middle" font-size="30" font-weight="700" fill="#161616">眼科</text>
+<text x="215" y="500" text-anchor="middle" font-size="20" fill="#6B6B6B">看不清、眼红、流泪</text>
+<rect x="390" y="390" width="290" height="160" rx="20" fill="#fff" stroke="#E4E1D8" stroke-width="2"/>
+<text x="535" y="455" text-anchor="middle" font-size="30" font-weight="700" fill="#161616">骨科</text>
+<text x="535" y="500" text-anchor="middle" font-size="20" fill="#6B6B6B">腰腿疼、关节疼</text>
+<text x="375" y="650" text-anchor="middle" font-size="23" fill="#6B6B6B">不确定就问社区医生或导诊台</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际科室以医院设置为准</text>
+</svg>

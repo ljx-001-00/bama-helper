@@ -12,8 +12,8 @@ function newRoom() {
 test('首页展示三个办事流程和刷脸提示', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '爸妈办事指南' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '开始办理' })).toHaveCount(6)
-  await expect(page.getByText('需刷脸认证')).toHaveCount(6)
+  await expect(page.getByRole('button', { name: '开始办理' })).toHaveCount(8)
+  await expect(page.getByText('需刷脸认证')).toHaveCount(8)
 })
 
 test('可以进入流程、勾选步骤并翻页', async ({ page }) => {
