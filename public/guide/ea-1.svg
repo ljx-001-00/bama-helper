@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">先确认是否符合条件</text>
+<circle cx="375" cy="310" r="120" fill="#E6F5EF"/>
+<text x="375" y="305" text-anchor="middle" font-size="72" font-weight="700" fill="#108765">80</text>
+<text x="375" y="355" text-anchor="middle" font-size="26" fill="#108765">周岁起</text>
+<rect x="255" y="480" width="240" height="56" rx="28" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="375" y="517" text-anchor="middle" font-size="24" font-weight="600" fill="#161616">本地户籍</text>
+<text x="375" y="620" text-anchor="middle" font-size="23" fill="#6B6B6B">年龄门槛和金额各地不同</text>
+<text x="375" y="668" text-anchor="middle" font-size="23" fill="#6B6B6B">先问社区或查当地政务 App</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">以当地政策为准</text>
+</svg>

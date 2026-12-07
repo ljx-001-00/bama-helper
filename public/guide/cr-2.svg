@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">准备身份证</text>
+<rect x="95" y="200" width="560" height="310" rx="24" fill="#F5F3EE" stroke="#E4E1D8"/>
+<rect x="125" y="235" width="360" height="240" rx="16" fill="#fff" stroke="#E4E1D8"/>
+<circle cx="200" cy="320" r="38" fill="#E6F5EF"/>
+<text x="200" y="332" text-anchor="middle" font-size="24" font-weight="600" fill="#108765">照</text>
+<text x="270" y="310" font-size="26" font-weight="600" fill="#161616">张 * 华</text>
+<text x="270" y="352" font-size="20" fill="#6B6B6B">身份证号 **************</text>
+<text x="270" y="392" font-size="20" fill="#6B6B6B">有效期限 ********</text>
+<text x="375" y="600" text-anchor="middle" font-size="23" fill="#6B6B6B">补卡要用本人有效身份证原件</text>
+<text x="375" y="648" text-anchor="middle" font-size="23" fill="#6B6B6B">线上办理需拍正反面并刷脸</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以官方 App 为准</text>
+</svg>

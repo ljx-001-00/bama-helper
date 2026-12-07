@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">先确认缴费年度</text>
+<rect x="120" y="190" width="510" height="330" rx="26" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="375" y="320" text-anchor="middle" font-size="42" font-weight="700" fill="#108765">城乡居民医保</text>
+<text x="375" y="380" text-anchor="middle" font-size="24" fill="#6B6B6B">按年缴费 · 交一年保一年</text>
+<rect x="225" y="440" width="300" height="52" rx="26" fill="#E6F5EF"/>
+<text x="375" y="474" text-anchor="middle" font-size="22" font-weight="600" fill="#108765">先确认参保地和金额</text>
+<text x="375" y="620" text-anchor="middle" font-size="24" fill="#6B6B6B">集中缴费期多在 9—12 月</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以当地通知为准</text>
+</svg>
