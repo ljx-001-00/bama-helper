@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">确认年审时间和条件</text>
+<rect x="150" y="200" width="450" height="260" rx="24" fill="#108765"/>
+<text x="185" y="255" font-size="28" font-weight="600" fill="#fff">老年公交卡</text>
+<circle cx="545" cy="245" r="30" fill="#E6F5EF"/>
+<text x="545" y="255" text-anchor="middle" font-size="24" font-weight="700" fill="#108765">卡</text>
+<text x="185" y="340" font-size="24" fill="#E6F5EF">有效期至</text>
+<text x="185" y="395" font-size="40" font-weight="700" fill="#fff">2026.12.31</text>
+<rect x="150" y="510" width="450" height="110" rx="20" fill="#FFF7E6" stroke="#F0B46B"/>
+<text x="375" y="558" text-anchor="middle" font-size="24" font-weight="600" fill="#B45309">到期前完成年审</text>
+<text x="375" y="596" text-anchor="middle" font-size="20" fill="#B45309">有的按年，有的按生日月份</text>
+<text x="375" y="700" text-anchor="middle" font-size="23" fill="#6B6B6B">不确定就打公交客服电话</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">以当地公交公司规定为准</text>
+</svg>

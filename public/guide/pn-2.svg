@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">准备证件和社保卡</text>
+<rect x="90" y="200" width="170" height="220" rx="20" fill="#F5F3EE" stroke="#E4E1D8" stroke-width="2"/>
+<rect x="120" y="245" width="110" height="80" rx="10" fill="#fff" stroke="#B9B2A5" stroke-width="2"/>
+<circle cx="155" cy="272" r="14" fill="#D9D4C8"/>
+<rect x="180" y="262" width="40" height="6" rx="3" fill="#D9D4C8"/>
+<rect x="180" y="278" width="34" height="6" rx="3" fill="#D9D4C8"/>
+<text x="175" y="385" text-anchor="middle" font-size="24" font-weight="600" fill="#161616">身份证</text>
+<rect x="290" y="200" width="170" height="220" rx="20" fill="#F5F3EE" stroke="#E4E1D8" stroke-width="2"/>
+<rect x="320" y="245" width="110" height="80" rx="10" fill="#fff" stroke="#B9B2A5" stroke-width="2"/>
+<rect x="338" y="262" width="74" height="6" rx="3" fill="#D9D4C8"/>
+<rect x="338" y="280" width="60" height="6" rx="3" fill="#D9D4C8"/>
+<rect x="338" y="298" width="68" height="6" rx="3" fill="#D9D4C8"/>
+<text x="375" y="385" text-anchor="middle" font-size="24" font-weight="600" fill="#161616">户口本</text>
+<rect x="490" y="200" width="170" height="220" rx="20" fill="#F5F3EE" stroke="#E4E1D8" stroke-width="2"/>
+<rect x="520" y="255" width="110" height="70" rx="10" fill="#108765"/>
+<rect x="536" y="272" width="26" height="20" rx="4" fill="#F5D98B"/>
+<rect x="536" y="305" width="78" height="6" rx="3" fill="#E6F5EF"/>
+<text x="575" y="385" text-anchor="middle" font-size="24" font-weight="600" fill="#161616">社保卡</text>
+<text x="375" y="540" text-anchor="middle" font-size="23" fill="#6B6B6B">原件和复印件都带上</text>
+<text x="375" y="600" text-anchor="middle" font-size="23" fill="#6B6B6B">部分地区还要一张近期照片</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">材料以当地要求为准</text>
+</svg>

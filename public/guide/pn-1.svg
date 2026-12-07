@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">确认年龄和缴费年限</text>
+<rect x="110" y="200" width="530" height="120" rx="20" fill="#E6F5EF" stroke="#108765" stroke-width="2"/>
+<circle cx="160" cy="260" r="24" fill="#108765"/>
+<path d="M149 260 l8 8 l16 -18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="210" y="270" font-size="28" font-weight="600" fill="#161616">年满 60 周岁</text>
+<rect x="110" y="350" width="530" height="120" rx="20" fill="#E6F5EF" stroke="#108765" stroke-width="2"/>
+<circle cx="160" cy="410" r="24" fill="#108765"/>
+<path d="M149 410 l8 8 l16 -18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="210" y="420" font-size="28" font-weight="600" fill="#161616">缴费累计满 15 年</text>
+<text x="375" y="560" text-anchor="middle" font-size="23" fill="#B45309">年限不够，先问能不能补缴</text>
+<text x="375" y="640" text-anchor="middle" font-size="23" fill="#6B6B6B">拿不准就打 12333 咨询</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">以当地社保政策为准</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="860" viewBox="0 0 750 860" font-family="PingFang SC, Microsoft YaHei, sans-serif">
+<rect width="750" height="860" fill="#EFEDE6"/>
+<rect x="34" y="22" width="682" height="816" rx="32" fill="#FFFFFF" stroke="#E4E1D8"/>
+<text x="676" y="58" text-anchor="end" font-size="18" fill="#B9B2A5">示意图</text>
+<text x="375" y="126" text-anchor="middle" font-size="34" font-weight="700" fill="#161616">提交待遇申领</text>
+<rect x="80" y="190" width="590" height="80" rx="16" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="110" y="240" font-size="24" fill="#6B6B6B">姓名</text>
+<rect x="80" y="290" width="590" height="80" rx="16" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="110" y="340" font-size="24" fill="#6B6B6B">身份证号</text>
+<rect x="80" y="390" width="590" height="80" rx="16" fill="#F5F3EE" stroke="#E4E1D8"/>
+<text x="110" y="440" font-size="24" fill="#6B6B6B">发放账户</text>
+<text x="640" y="440" text-anchor="end" font-size="24" fill="#B9B2A5">›</text>
+<rect x="80" y="500" width="590" height="70" rx="16" fill="#E6F5EF"/>
+<text x="375" y="545" text-anchor="middle" font-size="22" fill="#108765">上传身份证和社保卡照片</text>
+<rect x="80" y="610" width="590" height="76" rx="38" fill="#108765"/>
+<text x="375" y="658" text-anchor="middle" font-size="26" font-weight="600" fill="#fff">提交</text>
+<text x="375" y="750" text-anchor="middle" font-size="22" fill="#B45309">提交前再核对一遍信息</text>
+<text x="375" y="810" text-anchor="middle" font-size="18" fill="#B9B2A5">实际页面以当地 App 为准</text>
+</svg>
