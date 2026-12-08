@@ -1,4 +1,9 @@
 import { test, expect } from '@playwright/test'
+import flowsData from '../src/data/flows.json'
+
+// 期望值从 flows.json 推导，避免内容调整后测试与数据脱节
+const FLOW_COUNT = flowsData.flows.length
+const VERIFY_BADGE_COUNT = flowsData.flows.filter((f) => f.needsVerify).length
 
 // 与 App 的房间号字符集保持一致（去掉易混淆的 0/O/1/I）
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -12,8 +17,8 @@ function newRoom() {
 test('首页展示全部办事流程和刷脸提示', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '爸妈办事指南' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '开始办理' })).toHaveCount(10)
-  await expect(page.getByText('需刷脸认证')).toHaveCount(10)
+  await expect(page.getByRole('button', { name: '开始办理' })).toHaveCount(FLOW_COUNT)
+  await expect(page.getByText('需刷脸认证')).toHaveCount(VERIFY_BADGE_COUNT)
 })
 
 test('可以进入流程、勾选步骤并翻页', async ({ page }) => {
