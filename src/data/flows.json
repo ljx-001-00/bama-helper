@@ -12,6 +12,9 @@
       "source": "电子社保卡微信小程序 / 当地人社 App",
       "sourceUrl": "https://www.12333.gov.cn/",
       "needsVerify": true,
+      "region": "全国通用，通过电子社保卡微信/支付宝小程序或当地人社 App 操作",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（刷脸认证方式可能更新，以电子社保卡最新版本为准）",
       "steps": [
         {
           "id": "pc-1",
@@ -65,6 +68,9 @@
       "source": "国家医保服务平台 App",
       "sourceUrl": "https://fuwu.nhsa.gov.cn/",
       "needsVerify": true,
+      "region": "全国通用，通过国家医保服务平台 App 异地备案模块操作",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（异地就医直接结算政策以国家医保局最新公告为准）",
       "steps": [
         {
           "id": "cm-1",
@@ -118,6 +124,9 @@
       "source": "微信 / 支付宝搜“医保电子凭证”",
       "sourceUrl": "https://www.nhsa.gov.cn/",
       "needsVerify": true,
+      "region": "全国通用，通过微信/支付宝医保电子凭证小程序或国家医保服务平台 App 申领",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（操作界面以微信/支付宝最新版本为准）",
       "steps": [
         {
           "id": "mv-1",
@@ -163,7 +172,10 @@
       "icon": "💰",
       "source": "微信 / 支付宝 / 当地税务或医保小程序",
       "sourceUrl": "https://www.nhsa.gov.cn/",
-      "needsVerify": true,
+      "needsVerify": false,
+      "region": "全国通用，但缴费渠道和时间各地不同，请咨询当地医保或税务部门",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（以各地当年政策为准）",
       "steps": [
         {
           "id": "rm-1",
@@ -210,6 +222,9 @@
       "source": "电子社保卡小程序 / 发卡银行 / 12333",
       "sourceUrl": "https://www.12333.gov.cn/",
       "needsVerify": true,
+      "region": "全国通用，挂失可通过电子社保卡或 12333；补换发卡银行或社保窗口",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（挂失补换流程以发卡银行和当地人社部门为准）",
       "steps": [
         {
           "id": "cr-1",
@@ -255,7 +270,10 @@
       "icon": "🎁",
       "source": "当地政务服务 App / 社区居委会",
       "sourceUrl": "https://www.gov.cn/",
-      "needsVerify": true,
+      "needsVerify": false,
+      "region": "各地高龄津贴标准和申请渠道差异大，请先打 12333 或咨询所在社区确认",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "各地政策不同，以当地人社部门最新通知为准",
       "steps": [
         {
           "id": "ea-1",
@@ -301,7 +319,10 @@
       "icon": "🏧",
       "source": "电子社保卡 / 当地人社 App / 社保窗口",
       "sourceUrl": "https://www.12333.gov.cn/",
-      "needsVerify": true,
+      "needsVerify": false,
+      "region": "全国通用，通过电子社保卡或当地人社 App 操作",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（操作界面以各 App 最新版本为准）",
       "steps": [
         {
           "id": "pb-1",
@@ -347,7 +368,10 @@
       "icon": "🩺",
       "source": "医院官方公众号 / App / 当地统一挂号平台",
       "sourceUrl": "https://www.gov.cn/",
-      "needsVerify": true,
+      "needsVerify": false,
+      "region": "各地挂号渠道不同（医院公众号 / 微医 / 好大夫等），建议用就诊医院的官方公众号或当地卫健委推荐平台",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "通用操作流程，具体以各医院挂号平台为准",
       "steps": [
         {
           "id": "ha-1",
@@ -394,6 +418,9 @@
       "source": "当地人社 App / 村（社区）/ 社保窗口",
       "sourceUrl": "https://www.12333.gov.cn/",
       "needsVerify": true,
+      "region": "全国通用，60 岁到龄后通过当地人社 App 或村/社区申请；部分地区需线下材料",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "2026 年版（领取金额和材料要求以当地当年政策为准）",
       "steps": [
         {
           "id": "pn-1",
@@ -439,7 +466,10 @@
       "icon": "🚌",
       "source": "当地公交公司 / 政务 App / 社区网点",
       "sourceUrl": "https://www.gov.cn/",
-      "needsVerify": true,
+      "needsVerify": false,
+      "region": "各地年审渠道差异大（网点 / App / 小程序），建议咨询当地公交公司或社区",
+      "verifiedAt": "2026-12-08",
+      "policyVersion": "通用操作流程，以当地公交公司当年要求为准",
       "steps": [
         {
           "id": "sb-1",

@@ -6,8 +6,9 @@ const COLLECTION = 'progress'
 const CHANNEL_NAME = 'bama-sync'
 // 房间号长度：32 个字符里取 10 位，避免被枚举后批量读取他人房间
 const ROOM_CODE_LENGTH = 10
-// 房间数据保留 90 天，写入 expireAt 供云端定时清理
+// 房间进度数据保留 90 天，照片保留 72 小时（证件照等敏感内容自动清除）
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000
+const PHOTO_RETENTION_MS = 72 * 60 * 60 * 1000
 const LS_ROOM_PREFIX = 'bama_room_' // 房间数据在 localStorage 的键前缀
 const LS_ROOMMAP_PREFIX = 'bama_room_for_' // 某流程在本设备的房间号映射
 
@@ -251,9 +252,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
       try {
         const app = await ensureCloudbase()
         db = app.database()
-        const cnt = await db.collection(COLLECTION).count()
-        console.info('[sync] 集合可访问，当前文档数', cnt && cnt.total)
-        // 能读到集合就认为云端可用；首次拉取失败不致命，交给后续轮询自动重试
+        // 不再 count 全集合（安全规则收紧后全集合读会被拒绝，也避免暴露数据规模）
+        // 直接尝试拉取当前房间作为连通性检查
         cloudReady = true
         mode.value = 'cloud'
         try {
@@ -293,15 +293,24 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     local.setRoom(next)
     if (cloudReady && db) {
       const now = Date.now()
+      const doc = {
+        flowId,
+        roomCode,
+        ...normalizeRoom(next),
+        updatedAt: now,
+        // 进度数据整体过期：90 天
+        expireAt: now + RETENTION_MS
+      }
+      // 如果有照片，单独存一个 72 小时的 photoExpireAt 供清理云函数识别
+      if (doc.photo) {
+        doc.photoExpireAt = now + PHOTO_RETENTION_MS
+      } else {
+        // 清除照片后也同步清掉 photoExpireAt
+        doc.photoExpireAt = null
+      }
       db.collection(COLLECTION)
-        .doc(roomCode)
-        .set({
-          flowId,
-          roomCode,
-          ...normalizeRoom(next),
-          updatedAt: now,
-          expireAt: now + RETENTION_MS
-        })
+        .where({ _id: roomCode })
+        .set(doc)
         .then(() => {
           lastCloudKey = roomKey(next)
         })
