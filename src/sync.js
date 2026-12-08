@@ -309,7 +309,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         doc.photoExpireAt = null
       }
       db.collection(COLLECTION)
-        .where({ _id: roomCode })
+        .doc(roomCode)
         .set(doc)
         .then(() => {
           lastCloudKey = roomKey(next)
