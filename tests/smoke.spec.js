@@ -25,7 +25,7 @@ test('首页展示全部办事流程和刷脸提示', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: '爸妈办事指南' })).toBeVisible()
   await expect(page.getByRole('button', { name: '开始办理' })).toHaveCount(FLOW_COUNT)
-  await expect(page.getByText('需刷脸认证')).toHaveCount(VERIFY_BADGE_COUNT)
+  await expect(page.getByText('可能需要刷脸')).toHaveCount(VERIFY_BADGE_COUNT)
 })
 
 test('可以进入流程、勾选步骤并翻页', async ({ page }) => {
