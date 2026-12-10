@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test'
-import flowsData from '../src/data/flows.json'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
+
+// 用 fs 读取而不是 import JSON：ESM 下 JSON import 需要 import attributes，
+// 在 Playwright 的加载器里会直接抛 "needs an import attribute of type json"
+const here = dirname(fileURLToPath(import.meta.url))
+const flowsData = JSON.parse(readFileSync(resolve(here, '../src/data/flows.json'), 'utf8'))
 
 // 期望值从 flows.json 推导，避免内容调整后测试与数据脱节
 const FLOW_COUNT = flowsData.flows.length
