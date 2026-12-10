@@ -27,6 +27,7 @@ function normalizeRoom(obj) {
     doneIds: Array.isArray(o.doneIds) ? o.doneIds : [],
     photo: typeof o.photo === 'string' && o.photo ? o.photo : null,
     photoStatus: o.photoStatus || null, // null | 'waiting' | 'approved' | 'retake'
+    photoReply: typeof o.photoReply === 'string' && o.photoReply ? o.photoReply : null, // 子女快捷回复原文
     photoStepId: o.photoStepId || null,
     photoAt: typeof o.photoAt === 'number' && o.photoAt > 0 ? o.photoAt : null, // 照片更新时间，用于判断是否换了图
     currentStepId: o.currentStepId || null, // 爸妈当前停留的步骤，子女端用来显示「现在停在第几步」
@@ -44,6 +45,7 @@ function roomKey(room) {
     r.doneIds.join(','),
     r.photo ? r.photoAt || r.photo.length : '',
     r.photoStatus || '',
+    r.photoReply || '',
     r.photoStepId || '',
     r.currentStepId || '',
     r.helpAt || '',
@@ -338,12 +340,13 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
       writeRoom({
         photo: dataUrl,
         photoStatus: 'waiting',
+        photoReply: null,
         photoStepId: stepId || null,
         photoAt: Date.now()
       })
     },
-    setPhotoStatus(status) {
-      writeRoom({ photoStatus: status })
+    setPhotoStatus(status, reply = null) {
+      writeRoom({ photoStatus: status, photoReply: reply || null })
     },
     clearPhoto() {
       writeRoom({ photo: null, photoStatus: null, photoStepId: null, photoAt: null })
@@ -366,6 +369,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         doneIds: [],
         photo: null,
         photoStatus: null,
+        photoReply: null,
         photoStepId: null,
         photoAt: null,
         helpAt: null,

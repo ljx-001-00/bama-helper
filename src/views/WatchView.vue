@@ -88,8 +88,16 @@
           <button class="approve" @click="act('approved')">👍 看得清</button>
           <button class="retake" @click="act('retake')">🙏 重拍一张</button>
         </div>
+        <div class="quick-replies" v-if="photoStatus === 'waiting'">
+          <span class="qr-label">顺便说一句：</span>
+          <button v-for="q in quickReplies" :key="q.text" @click="act('retake', q.text)">
+            {{ q.icon }} {{ q.text }}
+          </button>
+        </div>
         <p class="photo-done" v-else-if="photoStatus === 'approved'">✅ 你已确认可以</p>
-        <p class="photo-done retake" v-else-if="photoStatus === 'retake'">已请他重拍</p>
+        <p class="photo-done retake" v-else-if="photoStatus === 'retake'">
+          已请他重拍<span v-if="photoReply"> · 你说了「{{ photoReply }}」</span>
+        </p>
       </div>
 
       <div
@@ -133,6 +141,7 @@ const flow = computed(() => flowsData.flows.find((f) => f.id === flowId) || null
 const doneIds = ref([])
 const photo = ref(null)
 const photoStatus = ref(null)
+const photoReply = ref(null)
 const photoStepId = ref(null)
 const helpAt = ref(null)
 const currentStepId = ref(null)
@@ -156,6 +165,7 @@ onMounted(() => {
     doneIds.value = Array.isArray(room.doneIds) ? room.doneIds : []
     photo.value = room.photo || null
     photoStatus.value = room.photoStatus || null
+    photoReply.value = room.photoReply || null
     photoStepId.value = room.photoStepId || null
     helpAt.value = room.helpAt || null
     currentStepId.value = room.currentStepId || null
@@ -210,8 +220,14 @@ const photoStepIndex = computed(() => {
   if (!flow.value || !photoStepId.value) return -1
   return flow.value.steps.findIndex((s) => s.id === photoStepId.value)
 })
-function act(status) {
-  sync?.setPhotoStatus(status)
+// 快捷回复比只说「重拍」更有用：告诉爸妈具体怎么改
+const quickReplies = [
+  { icon: '🔍', text: '字太小，手机拿远一点' },
+  { icon: '💡', text: '有反光，换个亮的地方' },
+  { icon: '✋', text: '手别抖，等对焦清楚再拍' }
+]
+function act(status, reply = null) {
+  sync?.setPhotoStatus(status, reply)
 }
 function ackHelp() {
   sync?.clearHelp()
@@ -547,6 +563,27 @@ function openGuide() {
   font-size: 16px;
   font-weight: 600;
   color: var(--color-primary-dark);
+}
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.qr-label {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+.quick-replies button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
 }
 .photo-done.retake {
   color: #b45309;

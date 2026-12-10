@@ -3,7 +3,6 @@
     <div class="topbar">
       <button class="back" @click="goHome">← 返回</button>
       <span class="flow-name">{{ flow.title }}</span>
-      <button class="share-btn" @click="shareLink">{{ shared ? '已复制' : '分享' }}</button>
     </div>
 
     <div class="toast" v-show="toastMsg" role="status" aria-live="polite">{{ toastMsg }}</div>
@@ -29,12 +28,15 @@
         <span class="sync-dot" :class="syncMode"></span>
         <span class="sync-label">{{ syncModeText }}</span>
       </div>
-      <button class="invite-btn" @click="inviteChildren">
-        {{ invited ? '已复制' : '📡 邀请子女同步查看' }}
+      <button class="invite-btn" :aria-expanded="syncOpen" @click="syncOpen = !syncOpen">
+        📡 子女同步 {{ syncOpen ? '▲' : '▼' }}
       </button>
     </div>
 
-    <div class="room-bar" v-if="flow">
+    <div class="sync-panel" v-if="flow && syncOpen">
+      <button class="invite-btn wide" @click="inviteChildren">
+        {{ invited ? '已复制邀请链接' : '📡 邀请子女同步查看' }}
+      </button>
       <button class="room-chip" @click="copyRoomCode">
         <span class="room-main">
           <span class="room-label">你们的房间号</span>
@@ -42,7 +44,11 @@
         </span>
         <span class="room-copy">{{ roomCopied ? '已复制' : '点我复制' }}</span>
       </button>
-      <button class="qr-btn" @click="openQr">📱 二维码</button>
+      <div class="sync-actions">
+        <button class="qr-btn" @click="openQr">📱 二维码</button>
+        <button class="qr-btn" @click="shareLink">{{ shared ? '已复制链接' : '🔗 复制分享链接' }}</button>
+        <button class="qr-btn" @click="previewWatch">在新窗口预览 ↗</button>
+      </div>
     </div>
 
     <div class="container">
@@ -96,7 +102,6 @@
         <button class="nav finish" v-else @click="finish">完成 ✓</button>
       </div>
 
-      <button class="preview-link" @click="previewWatch">在新窗口预览子女视图 ↗</button>
       <button class="reset-btn" @click="resetOpen = true">🔄 重来一次（清空进度和照片）</button>
     </div>
 
@@ -262,6 +267,7 @@ const doneIds = ref(loadDone())
 // 拍照核对状态（同一房间只保留一张待核对照片）
 const photo = ref(null)
 const photoStatus = ref(null) // waiting | approved | retake
+const photoReply = ref(null) // 子女选的快捷回复原文，如「字太小，拿远一点」
 const photoStepId = ref(null)
 const photoOpen = ref(false)
 const pendingPhoto = ref(null)
@@ -275,6 +281,7 @@ const imageError = ref(false)
 const resetOpen = ref(false)
 const qrOpen = ref(false)
 const roomCopied = ref(false)
+const syncOpen = ref(false)
 const helpAt = ref(null)
 const finished = ref(false)
 // 清空时记录重置时间：此后收到的、重置标记更旧的房间快照一律丢弃，
@@ -386,6 +393,7 @@ function applyRoom(room) {
   if (!room) return
   photo.value = room.photo || null
   photoStatus.value = room.photoStatus || null
+  photoReply.value = room.photoReply || null
   photoStepId.value = room.photoStepId || null
   helpAt.value = room.helpAt || null
 }
@@ -396,6 +404,7 @@ function resetAll() {
   saveDone()
   photo.value = null
   photoStatus.value = null
+  photoReply.value = null
   photoStepId.value = null
   helpAt.value = null
   finished.value = false
@@ -635,7 +644,9 @@ watch(currentStep, () => {
 // 子女对照片的核对结果，用提示条告诉爸妈
 watch(photoStatus, (v, old) => {
   if (v === 'approved' && old !== 'approved') showToast('子女已确认照片 ✓')
-  if (v === 'retake' && old !== 'retake') showToast('子女请看不太清，麻烦重拍一张')
+  if (v === 'retake' && old !== 'retake') {
+    showToast(photoReply.value ? `子女说：${photoReply.value}` : '子女请看不太清，麻烦重拍一张')
+  }
 })
 
 // 子女点了「知道了」清除求助后，回告爸妈
@@ -1061,6 +1072,31 @@ onUnmounted(() => {
 }
 .invite-btn:active {
   background: var(--color-primary-dark);
+}
+/* 子女同步抽屉：把邀请、房间号、二维码、分享链接、预览收进一个面板 */
+.sync-panel {
+  margin: 0 20px 8px;
+  padding: 14px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.invite-btn.wide {
+  display: block;
+  width: 100%;
+}
+.sync-panel .room-chip {
+  margin-top: 10px;
+}
+.sync-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sync-actions .qr-btn {
+  flex: 1;
+  margin: 0;
 }
 .preview-link {
   display: block;
