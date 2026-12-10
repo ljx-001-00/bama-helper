@@ -516,18 +516,22 @@ function genRoomCode() {
   return out
 }
 
-// 调用云函数 aiHint 做「让 AI 看看」：未部署、未配置 key 或失败时返回 null，前端静默降级
+// 调用云函数 aiHint 做「让 AI 看看」
+// 返回 { ok:true, text } 或 { ok:false, message }，把失败原因带回界面，便于排查
 export async function aiInspect(payload) {
   try {
     const app = await ensureCloudbase()
-    if (!app) return null
+    if (!app) return { ok: false, message: '云端未初始化' }
     const res = await app.callFunction({ name: 'aiHint', data: payload })
     const out = res && res.result
-    if (!out || !out.ok || !out.text) return null
-    return String(out.text).slice(0, 200)
+    if (!out) return { ok: false, message: '云函数没有返回内容' }
+    if (!out.ok) return { ok: false, message: `${out.code || 'ERR'}: ${out.message || ''}` }
+    if (!out.text) return { ok: false, message: '模型没有返回文字' }
+    return { ok: true, text: String(out.text).slice(0, 200) }
   } catch (e) {
-    console.warn('[sync] AI 看图不可用', e)
-    return null
+    console.error('[sync] AI 看图不可用', e)
+    const raw = (e && (e.message || e.errMsg || e.code)) || '未知错误'
+    return { ok: false, message: String(raw).slice(0, 160) }
   }
 }
 

@@ -89,7 +89,7 @@
         </button>
         <p class="ai-result" v-if="aiText">{{ aiText }}</p>
         <p class="ai-result muted" v-else-if="aiTried && !aiLoading">
-          AI 暂时没连上，上面的提示也可以照着看，或者直接点「重拍一张」
+          AI 暂时没连上<template v-if="aiError">（{{ aiError }}）</template>，上面的提示也可以照着看，或者直接点「重拍一张」
         </p>
         <p class="ai-privacy">
           点上面这个按钮，这张照片会发给智谱 AI 做识别，只用于这次的看图提示
@@ -244,18 +244,24 @@ function act(status, reply = null) {
 const aiLoading = ref(false)
 const aiTried = ref(false)
 const aiText = ref('')
+const aiError = ref('')
 async function askAi() {
   if (!photo.value || aiLoading.value) return
   aiLoading.value = true
   aiTried.value = true
   aiText.value = ''
-  const text = await aiInspect({
+  aiError.value = ''
+  const r = await aiInspect({
     image: photo.value,
     flowTitle: flow.value ? flow.value.title : '',
     stepTitle: currentStep.value ? currentStep.value.title : '',
     stepDetail: currentStep.value ? currentStep.value.detail : ''
   })
-  aiText.value = text || ''
+  if (r.ok) {
+    aiText.value = r.text
+  } else {
+    aiError.value = r.message
+  }
   aiLoading.value = false
 }
 function ackHelp() {
