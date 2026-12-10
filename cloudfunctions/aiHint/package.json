@@ -1,0 +1,7 @@
+{
+  "name": "aiHint",
+  "version": "1.0.0",
+  "description": "用智谱 GLM-4V-Flash 识别老人拍来的页面照片",
+  "main": "index.js",
+  "dependencies": {}
+}

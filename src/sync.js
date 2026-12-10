@@ -516,6 +516,21 @@ function genRoomCode() {
   return out
 }
 
+// 调用云函数 aiHint 做「让 AI 看看」：未部署、未配置 key 或失败时返回 null，前端静默降级
+export async function aiInspect(payload) {
+  try {
+    const app = await ensureCloudbase()
+    if (!app) return null
+    const res = await app.callFunction({ name: 'aiHint', data: payload })
+    const out = res && res.result
+    if (!out || !out.ok || !out.text) return null
+    return String(out.text).slice(0, 200)
+  } catch (e) {
+    console.warn('[sync] AI 看图不可用', e)
+    return null
+  }
+}
+
 // 解除当前流程的房间绑定：下次进入会生成新房间号，旧分享链接不再指向新进度
 export function forgetRoom(flowId) {
   if (!flowId) return

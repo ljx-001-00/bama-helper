@@ -84,6 +84,16 @@
           @keydown.space.prevent="zoom = true"
         />
         <p class="photo-hint">帮 TA 看一眼：文字清楚吗？有没有反光或拍歪？（点图片可放大）</p>
+        <button class="ai-btn" :disabled="aiLoading" @click="askAi">
+          {{ aiLoading ? '🤖 正在识别…' : '🤖 让 AI 帮我看看' }}
+        </button>
+        <p class="ai-result" v-if="aiText">{{ aiText }}</p>
+        <p class="ai-result muted" v-else-if="aiTried && !aiLoading">
+          AI 暂时没连上，上面的提示也可以照着看，或者直接点「重拍一张」
+        </p>
+        <p class="ai-privacy">
+          点上面这个按钮，这张照片会发给智谱 AI 做识别，只用于这次的看图提示
+        </p>
         <div class="photo-actions" v-if="photoStatus === 'waiting'">
           <button class="approve" @click="act('approved')">👍 看得清</button>
           <button class="retake" @click="act('retake')">🙏 重拍一张</button>
@@ -130,7 +140,7 @@
 import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import flowsData from '@/data/flows.json'
-import { createSync } from '@/sync'
+import { createSync, aiInspect } from '@/sync'
 
 const route = useRoute()
 const router = useRouter()
@@ -228,6 +238,25 @@ const quickReplies = [
 ]
 function act(status, reply = null) {
   sync?.setPhotoStatus(status, reply)
+}
+
+// 「让 AI 看看」：把照片和当前步骤发给云函数，失败时退回人工判断
+const aiLoading = ref(false)
+const aiTried = ref(false)
+const aiText = ref('')
+async function askAi() {
+  if (!photo.value || aiLoading.value) return
+  aiLoading.value = true
+  aiTried.value = true
+  aiText.value = ''
+  const text = await aiInspect({
+    image: photo.value,
+    flowTitle: flow.value ? flow.value.title : '',
+    stepTitle: currentStep.value ? currentStep.value.title : '',
+    stepDetail: currentStep.value ? currentStep.value.detail : ''
+  })
+  aiText.value = text || ''
+  aiLoading.value = false
 }
 function ackHelp() {
   sync?.clearHelp()
@@ -535,6 +564,40 @@ function openGuide() {
   margin-top: 10px;
   font-size: 14px;
   line-height: 1.7;
+  color: var(--color-text-muted);
+}
+.ai-btn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius);
+}
+.ai-btn:disabled {
+  opacity: 0.7;
+}
+.ai-result {
+  margin-top: 10px;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-card);
+  border-left: 4px solid var(--color-primary);
+  border-radius: 8px;
+}
+.ai-result.muted {
+  color: var(--color-text-muted);
+  border-left-color: var(--color-border);
+}
+.ai-privacy {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.6;
   color: var(--color-text-muted);
 }
 .photo-actions {
