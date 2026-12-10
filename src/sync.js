@@ -9,6 +9,8 @@ const ROOM_CODE_LENGTH = 10
 // 房间进度数据保留 90 天，照片保留 72 小时（证件照等敏感内容自动清除）
 const RETENTION_MS = 90 * 24 * 60 * 60 * 1000
 const PHOTO_RETENTION_MS = 72 * 60 * 60 * 1000
+// 云端写入节流间隔：连续勾选步骤时只提交最后一次快照
+const WRITE_THROTTLE_MS = 400
 const LS_ROOM_PREFIX = 'bama_room_' // 房间数据在 localStorage 的键前缀
 const LS_ROOMMAP_PREFIX = 'bama_room_for_' // 某流程在本设备的房间号映射
 
@@ -34,6 +36,8 @@ function normalizeRoom(obj) {
     helpAt: typeof o.helpAt === 'number' && o.helpAt > 0 ? o.helpAt : null, // 「我卡住了」求助时间戳
     // 「重来一次」的持久化标记：比客户端时间窗可靠，云端延迟回写旧进度时可据此丢弃
     resetAt: typeof o.resetAt === 'number' && o.resetAt > 0 ? o.resetAt : null,
+    // 版本号：每次写入自增，优先用它判断新旧，降低对设备时钟的依赖
+    rev: typeof o.rev === 'number' && o.rev > 0 ? o.rev : 0,
     updatedAt: typeof o.updatedAt === 'number' ? o.updatedAt : 0 // 整份房间数据的更新时间
   }
 }
@@ -191,6 +195,37 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
   let connectPromise = null
   let idleHandle = null
   let visibilityBound = false
+  let watchHandle = null
+
+  // 实时监听：可用时优先用它推送变更，不可用时静默退回轮询
+  function startWatch() {
+    if (!db || watchHandle) return
+    try {
+      const query = db.collection(COLLECTION).where({ _id: roomCode })
+      if (typeof query.watch !== 'function') return
+      watchHandle = query.watch({
+        onChange: (snapshot) => {
+          const docs = snapshot && snapshot.docs
+          if (Array.isArray(docs) && docs.length) applyDocs(docs)
+        },
+        onError: (e) => {
+          console.warn('[sync] 实时监听中断，改用轮询兜底', e)
+          try {
+            if (watchHandle && typeof watchHandle.close === 'function') watchHandle.close()
+          } catch {
+            /* ignore */
+          }
+          watchHandle = null
+          schedulePoll(2000)
+        }
+      })
+      // 监听可用后把轮询降为兜底频率，省电
+      pollDelay = 15000
+    } catch (e) {
+      console.warn('[sync] 实时监听不可用，继续轮询', e)
+      watchHandle = null
+    }
+  }
 
   // 云端文档 → 本地层；key 用于避免无变化时反复刷新
   function applyDocs(docs) {
@@ -199,8 +234,11 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     const key = roomKey(room)
     if (key === lastCloudKey) return
     const localRoom = local.getCurrent()
-    // 本地有更新的改动（例如云端还没就绪时勾选的步骤）时，以本地为准并回传云端
-    if (localRoom.updatedAt > room.updatedAt) {
+    // 版本号优先、时间戳兜底：避免设备时钟不准导致旧快照覆盖新进度
+    const localNewer =
+      localRoom.rev > room.rev ||
+      (localRoom.rev === room.rev && localRoom.updatedAt > room.updatedAt)
+    if (localNewer) {
       lastCloudKey = key
       writeRoom({})
       return
@@ -271,6 +309,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
           visibilityBound = true
         }
         console.info('[sync] 云端就绪')
+        startWatch()
         schedulePoll(pollDelay)
       } catch (e) {
         console.error('[sync] 云端不可用，已降级本地', e)
@@ -292,39 +331,63 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     }
   }
 
-  // 修改房间数据：本地永远写；云端可用时整份覆盖写入
-  function writeRoom(patch) {
-    const next = { ...local.getCurrent(), ...patch }
-    local.setRoom(next)
-    if (cloudReady && db) {
-      const now = Date.now()
-      const doc = {
-        flowId,
-        roomCode,
-        ...normalizeRoom(next),
-        updatedAt: now,
-        // 进度数据整体过期：90 天
-        expireAt: now + RETENTION_MS
-      }
-      // 如果有照片，单独存一个 72 小时的 photoExpireAt 供清理云函数识别
-      if (doc.photo) {
-        doc.photoExpireAt = now + PHOTO_RETENTION_MS
-      } else {
-        // 清除照片后也同步清掉 photoExpireAt
-        doc.photoExpireAt = null
-      }
-      db.collection(COLLECTION)
-        .doc(roomCode)
-        .set(doc)
-        .then(() => {
-          lastCloudKey = roomKey(next)
-        })
-        .catch((e) => {
-          console.error('[sync] 云端写入失败', e)
-          cloudReady = false
-          mode.value = 'local'
-        })
+  // 写入节流：连续操作只提交最后一次完整快照，避免刷写云端
+  let pendingDoc = null
+  let writeTimer = null
+
+  function buildCloudDoc(next) {
+    const now = Date.now()
+    const doc = {
+      flowId,
+      roomCode,
+      ...normalizeRoom(next),
+      updatedAt: now,
+      // 进度数据整体过期：90 天
+      expireAt: now + RETENTION_MS
     }
+    // 如果有照片，单独存一个 72 小时的 photoExpireAt 供清理云函数识别
+    if (doc.photo) {
+      doc.photoExpireAt = now + PHOTO_RETENTION_MS
+    } else {
+      // 清除照片后也同步清掉 photoExpireAt
+      doc.photoExpireAt = null
+    }
+    return doc
+  }
+
+  function flushCloudWrite() {
+    if (!pendingDoc || !db) return
+    const doc = pendingDoc
+    pendingDoc = null
+    db.collection(COLLECTION)
+      .doc(roomCode)
+      .set(doc)
+      .then(() => {
+        lastCloudKey = roomKey(doc)
+      })
+      .catch((e) => {
+        console.error('[sync] 云端写入失败', e)
+        cloudReady = false
+        mode.value = 'local'
+      })
+  }
+
+  function scheduleCloudWrite(doc) {
+    pendingDoc = doc
+    if (writeTimer) return
+    writeTimer = setTimeout(() => {
+      writeTimer = null
+      flushCloudWrite()
+    }, WRITE_THROTTLE_MS)
+  }
+
+  // 修改房间数据：本地永远写；云端可用时节流提交
+  function writeRoom(patch) {
+    const current = local.getCurrent()
+    const next = { ...current, ...patch, rev: (current.rev || 0) + 1 }
+    local.setRoom(next)
+    if (cloudReady && db) scheduleCloudWrite(buildCloudDoc(next))
+    return next
   }
 
   return {
@@ -393,6 +456,20 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         document.removeEventListener('visibilitychange', onVisibilityChange)
         visibilityBound = false
       }
+      // 退出前把最后一次改动立刻提交，避免节流窗口内丢写
+      if (writeTimer) {
+        clearTimeout(writeTimer)
+        writeTimer = null
+        flushCloudWrite()
+      }
+      if (watchHandle) {
+        try {
+          if (typeof watchHandle.close === 'function') watchHandle.close()
+        } catch {
+          /* ignore */
+        }
+        watchHandle = null
+      }
       local.destroy()
     }
   }
@@ -437,6 +514,16 @@ function genRoomCode() {
   let out = ''
   for (let i = 0; i < ROOM_CODE_LENGTH; i++) out += chars[arr[i] % chars.length]
   return out
+}
+
+// 解除当前流程的房间绑定：下次进入会生成新房间号，旧分享链接不再指向新进度
+export function forgetRoom(flowId) {
+  if (!flowId) return
+  try {
+    localStorage.removeItem(LS_ROOMMAP_PREFIX + flowId)
+  } catch {
+    /* ignore */
+  }
 }
 
 // 构造子女视图链接（hash 路由 + 相对 base，兼容子路径部署）

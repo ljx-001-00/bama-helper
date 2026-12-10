@@ -49,6 +49,7 @@
         <button class="qr-btn" @click="shareLink">{{ shared ? '已复制链接' : '🔗 复制分享链接' }}</button>
         <button class="qr-btn" @click="previewWatch">在新窗口预览 ↗</button>
       </div>
+      <button class="rotate-btn" @click="rotateOpen = true">🔁 更换房间号（旧链接立即失效）</button>
     </div>
 
     <div class="container">
@@ -184,6 +185,19 @@
       </div>
     </div>
 
+    <div class="photo-mask" v-if="rotateOpen" @click.self="rotateOpen = false">
+      <div class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="rotate-title" tabindex="-1">
+        <h3 id="rotate-title">更换房间号？</h3>
+        <p class="photo-privacy">
+          换号后，之前发出去的链接和二维码立刻失效，子女需要重新扫新二维码才能看到进度。进度本身不会丢。旧房间的数据会在到期后自动清除。
+        </p>
+        <div class="modal-actions">
+          <button class="cancel" @click="rotateOpen = false">先不换</button>
+          <button class="send danger" @click="rotateRoom">确认更换</button>
+        </div>
+      </div>
+    </div>
+
     <div class="photo-mask" v-if="qrOpen" @click.self="qrOpen = false">
       <div
         ref="qrModal"
@@ -234,7 +248,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import flowsData from '@/data/flows.json'
-import { createSync, getRoomCode, buildWatchUrl, buildGuideUrl, bindRoom } from '@/sync'
+import { createSync, getRoomCode, buildWatchUrl, buildGuideUrl, bindRoom, forgetRoom } from '@/sync'
 import QrcodeVue from 'qrcode.vue'
 
 const props = defineProps({ id: String })
@@ -282,6 +296,7 @@ const resetOpen = ref(false)
 const qrOpen = ref(false)
 const roomCopied = ref(false)
 const syncOpen = ref(false)
+const rotateOpen = ref(false)
 const helpAt = ref(null)
 const finished = ref(false)
 // 清空时记录重置时间：此后收到的、重置标记更旧的房间快照一律丢弃，
@@ -418,6 +433,19 @@ function resetAll() {
   }
   resetOpen.value = false
   showToast('已清空，可以重新开始了')
+}
+// 更换房间号：旧链接立即作废，用新房间号重建同步，进度保留
+function rotateRoom() {
+  rotateOpen.value = false
+  forgetRoom(props.id)
+  const query = { ...route.query }
+  delete query.room
+  router.replace({ name: 'guide', params: { id: props.id }, query }).then(() => {
+    teardownSync()
+    setupSync()
+    syncOpen.value = true
+    showToast('已更换房间号，请把新的二维码或链接发给子女')
+  })
 }
 function next() {
   if (flow.value && currentStep.value < flow.value.steps.length - 1) {
@@ -1097,6 +1125,15 @@ onUnmounted(() => {
 .sync-actions .qr-btn {
   flex: 1;
   margin: 0;
+}
+.rotate-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-decoration: underline;
 }
 .preview-link {
   display: block;
