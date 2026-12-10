@@ -48,6 +48,35 @@ html.text-large .role-btn { font-size: 18px; }
 html.text-large .foot { font-size: 16px; }
 html.text-large .summary { font-size: 20px; }
 html.text-large .step-row { font-size: 18px; }
+/* 子女端弹窗、求助卡片、提示条等剩余文字 */
+html.text-large .title { font-size: 22px; }
+html.text-large .help-head { font-size: 23px; }
+html.text-large .help-line { font-size: 18px; }
+html.text-large .done-all { font-size: 19px; }
+html.text-large .empty-title { font-size: 20px; }
+html.text-large .empty-text { font-size: 17px; }
+html.text-large .now-label,
+html.text-large .script-head { font-size: 15px; }
+html.text-large .photo-hint,
+html.text-large .photo-step { font-size: 16px; }
+html.text-large .photo-state { font-size: 18px; }
+html.text-large .photo-del,
+html.text-large .copy-btn { font-size: 16px; }
+html.text-large .photo-btn,
+html.text-large .help-btn { font-size: 21px; }
+html.text-large .photo-done { font-size: 18px; }
+html.text-large .qr-label { font-size: 15px; }
+html.text-large .quick-replies button { font-size: 16px; }
+html.text-large .tip,
+html.text-large .toast { font-size: 17px; }
+html.text-large .verify-badge { font-size: 15px; }
+html.text-large .start-btn { font-size: 20px; }
+html.text-large .fs-btn { font-size: 18px; }
+html.text-large .room-label,
+html.text-large .room-copy { font-size: 15px; }
+html.text-large .invite-btn,
+html.text-large .qr-btn { font-size: 17px; }
+html.text-large .rotate-btn { font-size: 15px; }
 
 * {
   box-sizing: border-box;
