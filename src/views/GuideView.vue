@@ -49,7 +49,7 @@
         <button class="qr-btn" @click="shareLink">{{ shared ? '已复制链接' : '🔗 复制分享链接' }}</button>
         <button class="qr-btn" @click="previewWatch">在新窗口预览 ↗</button>
       </div>
-      <button class="rotate-btn" @click="rotateOpen = true">🔁 更换房间号（旧链接立即失效）</button>
+      <button class="rotate-btn" @click="rotateOpen = true">🔁 更换房间号（重新生成链接）</button>
     </div>
 
     <div class="container">
@@ -189,7 +189,8 @@
       <div class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="rotate-title" tabindex="-1">
         <h3 id="rotate-title">更换房间号？</h3>
         <p class="photo-privacy">
-          换号后，之前发出去的链接和二维码立刻失效，子女需要重新扫新二维码才能看到进度。进度本身不会丢。旧房间的数据会在到期后自动清除。
+          换号后，本机不再绑定旧房间，并会尝试删除云端旧房间的进度和照片；删除成功时旧链接就打不开了，失败时会提示你。
+          子女需要重新扫新二维码才能看到新进度。
         </p>
         <div class="modal-actions">
           <button class="cancel" @click="rotateOpen = false">先不换</button>
@@ -248,7 +249,7 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import flowsData from '@/data/flows.json'
-import { createSync, getRoomCode, buildWatchUrl, buildGuideUrl, bindRoom, forgetRoom } from '@/sync'
+import { createSync, getRoomCode, buildWatchUrl, buildGuideUrl, bindRoom, forgetRoom, removeRoom } from '@/sync'
 import QrcodeVue from 'qrcode.vue'
 
 const props = defineProps({ id: String })
@@ -434,18 +435,24 @@ function resetAll() {
   resetOpen.value = false
   showToast('已清空，可以重新开始了')
 }
-// 更换房间号：旧链接立即作废，用新房间号重建同步，进度保留
-function rotateRoom() {
+// 更换房间号：本机换绑新房间，并删除云端旧房间（删除失败要如实提示，不能承诺旧链接已失效）
+async function rotateRoom() {
   rotateOpen.value = false
+  const oldCode = roomCode.value
+  // 先停同步并等最后一次写入落地，否则删完旧房间可能又被延迟写回
+  await teardownSync()
   forgetRoom(props.id)
+  const removed = await removeRoom(oldCode)
   const query = { ...route.query }
   delete query.room
-  router.replace({ name: 'guide', params: { id: props.id }, query }).then(() => {
-    teardownSync()
-    setupSync()
-    syncOpen.value = true
-    showToast('已更换房间号，请把新的二维码或链接发给子女')
-  })
+  await router.replace({ name: 'guide', params: { id: props.id }, query })
+  setupSync()
+  syncOpen.value = true
+  showToast(
+    removed
+      ? '已更换房间号，旧房间数据已删除，请把新链接发给子女'
+      : '已在本机换号，但旧房间删除失败，旧链接仍可能看到旧数据，请先删除照片'
+  )
 }
 function next() {
   if (flow.value && currentStep.value < flow.value.steps.length - 1) {
@@ -632,9 +639,12 @@ function teardownSync() {
     syncModeStop = null
   }
   if (sync) {
-    sync.destroy()
+    // destroy() 返回最后一次云端写入的 Promise，换号时需要等它结束再删旧房间
+    const flushed = sync.destroy()
     sync = null
+    return flushed
   }
+  return Promise.resolve()
 }
 async function inviteChildren() {
   sync?.ensureCloud()

@@ -172,7 +172,7 @@
       "icon": "💰",
       "source": "微信 / 支付宝 / 当地税务或医保小程序",
       "sourceUrl": "https://www.nhsa.gov.cn/",
-      "needsVerify": false,
+      "needsVerify": true,
       "region": "全国通用，但缴费渠道和时间各地不同，请咨询当地医保或税务部门",
       "verifiedAt": "2026-12-08",
       "policyVersion": "2026 年版（以各地当年政策为准）",
@@ -319,7 +319,7 @@
       "icon": "🏧",
       "source": "电子社保卡 / 当地人社 App / 社保窗口",
       "sourceUrl": "https://www.12333.gov.cn/",
-      "needsVerify": false,
+      "needsVerify": true,
       "region": "全国通用，通过电子社保卡或当地人社 App 操作",
       "verifiedAt": "2026-12-08",
       "policyVersion": "2026 年版（操作界面以各 App 最新版本为准）",
@@ -439,8 +439,8 @@
         {
           "id": "pn-3",
           "title": "找当地申领入口",
-          "detail": "可以通过当地人社 App、政务服务 App 办理，也可以到村（社区）委会或社保窗口办理。部分地区支持子女代办。",
-          "script": "让孩子在手机上找当地人社 App，或者直接去村委会、社区问。很多地方社区就能帮着办。",
+          "detail": "可以通过当地人社 App、政务服务 App 办理，也可以到村（社区）委会或社保窗口办理。线上办理通常要先完成实名认证，可能需要人脸识别；部分地区支持子女代办。",
+          "script": "让孩子在手机上找当地人社 App，或者直接去村委会、社区问。线上办的话，可能要刷脸认证一下；很多地方社区就能帮着办。",
           "image": "./guide/pn-3.svg"
         },
         {
@@ -466,7 +466,7 @@
       "icon": "🚌",
       "source": "当地公交公司 / 政务 App / 社区网点",
       "sourceUrl": null,
-      "needsVerify": false,
+      "needsVerify": true,
       "region": "各地年审渠道差异大（网点 / App / 小程序），建议咨询当地公交公司或社区",
       "verifiedAt": "2026-12-08",
       "policyVersion": "通用操作流程，以当地公交公司当年要求为准",

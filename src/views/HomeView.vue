@@ -39,7 +39,7 @@
           <div class="flow-body">
             <h2 class="flow-title">{{ flow.title }}</h2>
             <p class="flow-sub">{{ flow.subtitle }}</p>
-            <span class="verify-badge" v-if="flow.needsVerify">需刷脸认证</span>
+            <span class="verify-badge" v-if="flow.needsVerify">可能需要刷脸</span>
           </div>
           <button class="start-btn" @click="go(flow.id)">开始办理</button>
         </li>

@@ -47,6 +47,18 @@ test('流程数据：需要刷脸的流程与不需要的都有，避免一刀�
   assert.ok(verify > 0 && verify < flows.length, 'needsVerify 不应全为 true 或全为 false')
 })
 
+test('流程数据：刷脸标识与步骤文案一致', () => {
+  for (const f of flows) {
+    const text = f.steps.map((s) => `${s.title}${s.detail}${s.script}`).join('')
+    const mentioned = /刷脸|人脸/.test(text)
+    if (f.needsVerify) {
+      assert.ok(mentioned, `${f.id} 标记了可能需要刷脸，但步骤里一次都没提到`)
+    } else {
+      assert.ok(!mentioned, `${f.id} 没有标记刷脸，但步骤里提到了刷脸/人脸`)
+    }
+  }
+})
+
 test('房间号：10 位且只用易辨识字符', () => {
   // 与 sync.js 的 genRoomCode 保持同一规则
   const charset = new Set(ROOM_CHARS)

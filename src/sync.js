@@ -295,7 +295,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
       try {
         const app = await ensureCloudbase()
         db = app.database()
-        // 不再 count 全集合（安全规则收紧后全集合读会被拒绝，也避免暴露数据规模）
+        // 不做全集合 count：既省一次请求，也避免客户端主动暴露/枚举数据规模
+        // 注意：当前安全规则挡不住匿名读全集合，真正的隔离需走 token + 云函数中转
         // 直接尝试拉取当前房间作为连通性检查
         cloudReady = true
         mode.value = 'cloud'
@@ -355,11 +356,13 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     return doc
   }
 
+  // 记录最后一次云端写入，destroy() 时可以被调用方等待，避免换号删除旧房间后被延迟写回
+  let writePromise = Promise.resolve()
   function flushCloudWrite() {
-    if (!pendingDoc || !db) return
+    if (!pendingDoc || !db) return writePromise
     const doc = pendingDoc
     pendingDoc = null
-    db.collection(COLLECTION)
+    writePromise = db.collection(COLLECTION)
       .doc(roomCode)
       .set(doc)
       .then(() => {
@@ -370,6 +373,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         cloudReady = false
         mode.value = 'local'
       })
+    return writePromise
   }
 
   function scheduleCloudWrite(doc) {
@@ -456,11 +460,12 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         document.removeEventListener('visibilitychange', onVisibilityChange)
         visibilityBound = false
       }
-      // 退出前把最后一次改动立刻提交，避免节流窗口内丢写
+      // 退出前把最后一次改动立刻提交，避免节流窗口内丢写；返回 Promise 供换号时等待写完再删旧房间
+      let flushed = writePromise
       if (writeTimer) {
         clearTimeout(writeTimer)
         writeTimer = null
-        flushCloudWrite()
+        flushed = flushCloudWrite()
       }
       if (watchHandle) {
         try {
@@ -471,6 +476,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         watchHandle = null
       }
       local.destroy()
+      return flushed
     }
   }
 }
@@ -542,6 +548,19 @@ export function forgetRoom(flowId) {
     localStorage.removeItem(LS_ROOMMAP_PREFIX + flowId)
   } catch {
     /* ignore */
+  }
+}
+
+// 删除云端房间文档（换号时使用）：返回 true 表示删除成功或房间本就不存在
+export async function removeRoom(roomCode) {
+  if (!roomCode) return false
+  try {
+    const app = await ensureCloudbase()
+    await app.database().collection(COLLECTION).doc(roomCode).remove()
+    return true
+  } catch (e) {
+    console.warn('[sync] 删除云端旧房间失败', e)
+    return false
   }
 }
 
