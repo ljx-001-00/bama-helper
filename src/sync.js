@@ -31,6 +31,8 @@ function normalizeRoom(obj) {
     photoAt: typeof o.photoAt === 'number' && o.photoAt > 0 ? o.photoAt : null, // 照片更新时间，用于判断是否换了图
     currentStepId: o.currentStepId || null, // 爸妈当前停留的步骤，子女端用来显示「现在停在第几步」
     helpAt: typeof o.helpAt === 'number' && o.helpAt > 0 ? o.helpAt : null, // 「我卡住了」求助时间戳
+    // 「重来一次」的持久化标记：比客户端时间窗可靠，云端延迟回写旧进度时可据此丢弃
+    resetAt: typeof o.resetAt === 'number' && o.resetAt > 0 ? o.resetAt : null,
     updatedAt: typeof o.updatedAt === 'number' ? o.updatedAt : 0 // 整份房间数据的更新时间
   }
 }
@@ -44,7 +46,8 @@ function roomKey(room) {
     r.photoStatus || '',
     r.photoStepId || '',
     r.currentStepId || '',
-    r.helpAt || ''
+    r.helpAt || '',
+    r.resetAt || ''
   ].join('|')
 }
 
@@ -356,6 +359,18 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     // 子女点了「知道了」后清除求助状态
     clearHelp() {
       writeRoom({ helpAt: null })
+    },
+    // 重来一次：清空进度与照片，并写入持久化重置标记
+    markReset() {
+      writeRoom({
+        doneIds: [],
+        photo: null,
+        photoStatus: null,
+        photoStepId: null,
+        photoAt: null,
+        helpAt: null,
+        resetAt: Date.now()
+      })
     },
     subscribe(fn) {
       return local.subscribe(fn)

@@ -101,7 +101,17 @@
     </div>
 
     <footer class="foot">
-      <p>来源：{{ flow.source }} · <a :href="flow.sourceUrl" target="_blank" rel="noopener">官方链接</a></p>
+      <p>
+        来源：{{ flow.source }}
+        <template v-if="flow.sourceUrl">
+          · <a :href="flow.sourceUrl" target="_blank" rel="noopener">官方入口</a>
+        </template>
+      </p>
+      <p class="foot-meta" v-if="flow.region">适用范围：{{ flow.region }}</p>
+      <p class="foot-meta" v-if="flow.verifiedAt">
+        最后核对：{{ flow.verifiedAt }}
+        <template v-if="flow.policyVersion"> · {{ flow.policyVersion }}</template>
+      </p>
       <p class="disclaimer">{{ disclaimer }}</p>
       <p class="privacy">{{ privacyNote }}</p>
       <p class="privacy"><router-link to="/privacy">查看隐私说明与数据清理方式</router-link></p>
@@ -267,8 +277,9 @@ const qrOpen = ref(false)
 const roomCopied = ref(false)
 const helpAt = ref(null)
 const finished = ref(false)
-// 清空后短暂忽略房间回调，避免云端轮询把刚清掉的旧进度又合并回来
-let resetting = false
+// 清空时记录重置时间：此后收到的、重置标记更旧的房间快照一律丢弃，
+// 比固定 3 秒时间窗可靠（云端延迟超过 3 秒也不会把旧进度合并回来）
+let lastResetAt = 0
 
 // 同步层：房间号优先用链接带过来的 ?room=，否则本设备为该流程生成一个（持久化）
 const roomCode = computed(() => (route.query.room ? String(route.query.room) : getRoomCode(props.id)))
@@ -380,7 +391,7 @@ function applyRoom(room) {
 }
 // 重来一次：清空本房间的进度与照片（本地 + 云端一起清零）
 function resetAll() {
-  resetting = true
+  lastResetAt = Date.now()
   doneIds.value = []
   saveDone()
   photo.value = null
@@ -393,16 +404,11 @@ function resetAll() {
   currentStep.value = 0
   stopVoice()
   if (sync) {
-    sync.setProgress([])
-    sync.clearPhoto()
-    sync.clearHelp()
+    sync.markReset()
     sync.setCurrentStep(flow.value?.steps[0]?.id || null)
   }
   resetOpen.value = false
   showToast('已清空，可以重新开始了')
-  setTimeout(() => {
-    resetting = false
-  }, 3000)
 }
 function next() {
   if (flow.value && currentStep.value < flow.value.steps.length - 1) {
@@ -549,7 +555,7 @@ function union(a, b) {
 function setupSync() {
   teardownSync()
   if (!flow.value) return
-  resetting = false
+  lastResetAt = 0
   // 从分享链接带进来的房间号要落在本设备上，回首页再进才不会换成新房间
   if (route.query.room) bindRoom(props.id, String(route.query.room))
   sync = createSync({
@@ -570,7 +576,8 @@ function setupSync() {
   sync.setCurrentStep(step.value ? step.value.id : null)
   publishProgress()
   syncUnsub = sync.subscribe((room) => {
-    if (!room || resetting) return
+    // 收到比重置标记更旧的快照（云端延迟回写）直接丢弃
+    if (!room || (room.resetAt || 0) < lastResetAt) return
     doneIds.value = sanitizeDone(union(doneIds.value, room.doneIds || []))
     applyRoom(room)
   })
@@ -926,6 +933,11 @@ onUnmounted(() => {
 .foot a {
   color: var(--color-primary);
   text-decoration: underline;
+}
+.foot-meta {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
 }
 .disclaimer {
   margin-top: 8px;

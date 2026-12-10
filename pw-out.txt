@@ -1,0 +1,7 @@
+﻿npx.cmd : 'DOSKEY' is not recognized as an internal or external command,
+所在位置 行:15 字符: 3019
++ ... L="chrome"; npx.cmd playwright test --reporter=list *> "C:\Users\HP\D ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('DOSKEY' is not...ternal command,:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

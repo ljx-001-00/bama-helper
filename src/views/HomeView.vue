@@ -11,10 +11,29 @@
       <button class="fs-btn fs-big" :class="{ on: largeFont }" :aria-pressed="largeFont" @click="setFont(true)">大字</button>
     </div>
 
+    <div class="role-switch" role="group" aria-label="选择身份">
+      <button
+        class="role-btn"
+        :class="{ on: role === 'parent' }"
+        :aria-pressed="role === 'parent'"
+        @click="setRole('parent')"
+      >
+        🧓 我是爸妈，要办事
+      </button>
+      <button
+        class="role-btn"
+        :class="{ on: role === 'child' }"
+        :aria-pressed="role === 'child'"
+        @click="setRole('child')"
+      >
+        👨‍👩‍👧 我是子女，看进度
+      </button>
+    </div>
+
     <div class="notice" v-if="disclaimer">{{ disclaimer }}</div>
 
     <div class="container home-container">
-      <ul class="flow-list">
+      <ul class="flow-list" v-if="role === 'parent'">
         <li v-for="flow in flows" :key="flow.id" class="flow-card">
           <div class="flow-icon">{{ flow.icon }}</div>
           <div class="flow-body">
@@ -26,7 +45,7 @@
         </li>
       </ul>
 
-      <section class="watch-entry">
+      <section class="watch-entry" v-else>
         <div class="we-head">
           <span class="we-icon">👨‍👩‍👧</span>
           <div>
@@ -38,13 +57,16 @@
           <option v-for="f in flows" :key="f.id" :value="f.id">{{ f.title }}</option>
         </select>
         <input
+          ref="roomField"
           v-model="roomInput"
           class="we-input"
           maxlength="10"
           placeholder="房间号，例如 AB3K9M7Q2X"
           aria-label="房间号"
           @input="cleanRoom"
+          @paste="onPaste"
         />
+        <p class="we-hint">直接把爸妈发来的整条链接粘贴到上面，会自动填好事项和房间号</p>
         <button class="we-btn" :disabled="roomInput.length !== 10" @click="openWatch">查看进度</button>
       </section>
     </div>
@@ -56,7 +78,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import flowsData from '@/data/flows.json'
 
@@ -66,6 +88,14 @@ const disclaimer = flowsData.meta.disclaimer
 const privacyNote = flowsData.meta.privacyNote
 
 const go = (id) => router.push({ name: 'guide', params: { id } })
+
+// 角色入口：爸妈默认看办事清单，子女只看进度查询，避免往下翻很久
+const role = ref('parent')
+const roomField = ref(null)
+function setRole(next) {
+  role.value = next
+  if (next === 'child') nextTick(() => roomField.value?.focus())
+}
 
 // 子女手动输入房间号查看进度（与房间号字符集保持一致，去掉易混淆的 0/O/1/I）
 const pickFlow = ref(flows.length ? flows[0].id : '')
@@ -83,6 +113,18 @@ function openWatch() {
     params: { roomCode: roomInput.value },
     query: { flow: pickFlow.value }
   })
+}
+
+// 粘贴整条分享链接时，自动解析出房间号和事项，省得手动挑事项
+function onPaste(e) {
+  const text = e.clipboardData?.getData('text') || ''
+  if (!text.includes('/') && !text.includes('room=')) return
+  const room = text.match(/(?:watch\/|room=)([ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10})/i)
+  const flowId = text.match(/[?&]flow=([a-z0-9-]+)/i) || text.match(/#\/guide\/([a-z0-9-]+)/i)
+  if (!room && !flowId) return
+  e.preventDefault()
+  if (room) roomInput.value = room[1].toUpperCase()
+  if (flowId && flows.some((f) => f.id === flowId[1])) pickFlow.value = flowId[1]
 }
 
 // 长者字号切换：标准 / 大字，全局生效并记住选择
@@ -143,6 +185,36 @@ function setFont(large) {
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
   font-weight: 700;
+}
+.role-switch {
+  display: flex;
+  gap: 10px;
+  padding: 0 20px 16px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.role-btn {
+  flex: 1;
+  min-height: 52px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-card);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.role-btn.on {
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  font-weight: 700;
+}
+.we-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
 }
 .notice {
   background: #FFF7E6;
