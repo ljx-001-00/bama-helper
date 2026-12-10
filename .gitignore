@@ -8,3 +8,6 @@ dist-ssr
 test-results
 playwright-report
 submission
+
+pw-out.txt
+docs/评审建议.md
