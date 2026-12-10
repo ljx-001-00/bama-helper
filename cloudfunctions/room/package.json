@@ -1,0 +1,9 @@
+{
+  "name": "room",
+  "version": "1.0.0",
+  "description": "房间数据读写（客户端不直连数据库）",
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "^4.2.1"
+  }
+}

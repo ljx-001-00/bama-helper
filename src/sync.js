@@ -2,13 +2,9 @@ import { ref } from 'vue'
 
 // 腾讯云 CloudBase 环境 ID（用户的小程序云开发环境，已开通文档型数据库）
 const CLOUDBASE_ENV = 'decade-d9gavnjjjeede7c27'
-const COLLECTION = 'progress'
 const CHANNEL_NAME = 'bama-sync'
 // 房间号长度：32 个字符里取 10 位，避免被枚举后批量读取他人房间
 const ROOM_CODE_LENGTH = 10
-// 房间进度数据保留 90 天，照片保留 72 小时（证件照等敏感内容自动清除）
-const RETENTION_MS = 90 * 24 * 60 * 60 * 1000
-const PHOTO_RETENTION_MS = 72 * 60 * 60 * 1000
 // 云端写入节流间隔：连续勾选步骤时只提交最后一次快照
 const WRITE_THROTTLE_MS = 400
 const LS_ROOM_PREFIX = 'bama_room_' // 房间数据在 localStorage 的键前缀
@@ -145,8 +141,9 @@ class LocalSync {
 
 // ============================================================
 // CloudBase 云端适配器（跨设备真同步）—— 最佳努力
-// SDK 加载、匿名登录、读写任何一步失败都不抛错，交由外层降级到本地。
-// 需要：progress 集合的自定义安全规则放开读写 + 开启未登录/匿名访问。
+// SDK 加载、匿名登录、调用云函数任何一步失败都不抛错，交由外层降级到本地。
+// 客户端不直连数据库：所有读写都走 room 云函数，只能按房间号精确访问，
+// 无法枚举 progress 集合（数据库安全规则应为 read:false, write:false）。
 // ============================================================
 let cloudbaseAppPromise = null
 function ensureCloudbase() {
@@ -186,7 +183,7 @@ function ensureCloudbase() {
 export function createSync({ flowId, roomCode, autoConnect = true }) {
   const local = new LocalSync({ flowId, roomCode })
   const mode = ref('local') // 'local' | 'cloud'
-  let db = null
+  let cloudApp = null
   let pollTimer = null
   let pollDelay = 2000
   let pollFailures = 0
@@ -195,36 +192,19 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
   let connectPromise = null
   let idleHandle = null
   let visibilityBound = false
-  let watchHandle = null
 
-  // 实时监听：可用时优先用它推送变更，不可用时静默退回轮询
-  function startWatch() {
-    if (!db || watchHandle) return
-    try {
-      const query = db.collection(COLLECTION).where({ _id: roomCode })
-      if (typeof query.watch !== 'function') return
-      watchHandle = query.watch({
-        onChange: (snapshot) => {
-          const docs = snapshot && snapshot.docs
-          if (Array.isArray(docs) && docs.length) applyDocs(docs)
-        },
-        onError: (e) => {
-          console.warn('[sync] 实时监听中断，改用轮询兜底', e)
-          try {
-            if (watchHandle && typeof watchHandle.close === 'function') watchHandle.close()
-          } catch {
-            /* ignore */
-          }
-          watchHandle = null
-          schedulePoll(2000)
-        }
-      })
-      // 监听可用后把轮询降为兜底频率，省电
-      pollDelay = 15000
-    } catch (e) {
-      console.warn('[sync] 实时监听不可用，继续轮询', e)
-      watchHandle = null
+  // 统一走 room 云函数：只按房间号精确访问，不暴露数据库集合
+  async function callRoom(action, payload) {
+    const res = await cloudApp.callFunction({
+      name: 'room',
+      data: { action, roomCode, ...payload }
+    })
+    const out = res && res.result
+    if (!out || !out.ok) {
+      const code = (out && out.code) || 'CALL_FAILED'
+      throw new Error(`${code}: ${(out && out.message) || '云函数调用失败'}`)
     }
+    return out
   }
 
   // 云端文档 → 本地层；key 用于避免无变化时反复刷新
@@ -248,19 +228,10 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
   }
 
   async function pullOnce() {
-    if (!db) return null
-    try {
-      const res = await db.collection(COLLECTION).where({ _id: roomCode }).get()
-      applyDocs(res && res.data)
-      return res
-    } catch (e) {
-      // 房间还没有任何数据属于正常空状态，不是错误
-      if (e && e.code === 'DOCUMENT_NOT_FOUND') {
-        applyDocs([])
-        return null
-      }
-      throw e
-    }
+    if (!cloudApp) return null
+    const out = await callRoom('get')
+    applyDocs(out.room ? [out.room] : [])
+    return out
   }
 
   // 云端轮询：页面不可见时暂停，失败按 2s→4s→8s…最多 30s 退避
@@ -293,11 +264,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     if (connectPromise) return connectPromise
     connectPromise = (async () => {
       try {
-        const app = await ensureCloudbase()
-        db = app.database()
-        // 不做全集合 count：既省一次请求，也避免客户端主动暴露/枚举数据规模
-        // 注意：当前安全规则挡不住匿名读全集合，真正的隔离需走 token + 云函数中转
-        // 直接尝试拉取当前房间作为连通性检查
+        cloudApp = await ensureCloudbase()
+        // 直接拉取当前房间作为连通性检查（room 云函数内部只按 _id 精确查询）
         cloudReady = true
         mode.value = 'cloud'
         try {
@@ -310,10 +278,10 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
           visibilityBound = true
         }
         console.info('[sync] 云端就绪')
-        startWatch()
         schedulePoll(pollDelay)
       } catch (e) {
         console.error('[sync] 云端不可用，已降级本地', e)
+        cloudApp = null
         cloudReady = false
         mode.value = 'local'
       }
@@ -336,35 +304,23 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
   let pendingDoc = null
   let writeTimer = null
 
+  // 只提交房间内容；expireAt / photoExpireAt 由 room 云函数按服务器时间统一写入
   function buildCloudDoc(next) {
-    const now = Date.now()
-    const doc = {
+    return {
       flowId,
       roomCode,
       ...normalizeRoom(next),
-      updatedAt: now,
-      // 进度数据整体过期：90 天
-      expireAt: now + RETENTION_MS
+      updatedAt: Date.now()
     }
-    // 如果有照片，单独存一个 72 小时的 photoExpireAt 供清理云函数识别
-    if (doc.photo) {
-      doc.photoExpireAt = now + PHOTO_RETENTION_MS
-    } else {
-      // 清除照片后也同步清掉 photoExpireAt
-      doc.photoExpireAt = null
-    }
-    return doc
   }
 
   // 记录最后一次云端写入，destroy() 时可以被调用方等待，避免换号删除旧房间后被延迟写回
   let writePromise = Promise.resolve()
   function flushCloudWrite() {
-    if (!pendingDoc || !db) return writePromise
+    if (!pendingDoc || !cloudApp) return writePromise
     const doc = pendingDoc
     pendingDoc = null
-    writePromise = db.collection(COLLECTION)
-      .doc(roomCode)
-      .set(doc)
+    writePromise = callRoom('set', { room: doc })
       .then(() => {
         lastCloudKey = roomKey(doc)
       })
@@ -390,7 +346,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     const current = local.getCurrent()
     const next = { ...current, ...patch, rev: (current.rev || 0) + 1 }
     local.setRoom(next)
-    if (cloudReady && db) scheduleCloudWrite(buildCloudDoc(next))
+    if (cloudReady && cloudApp) scheduleCloudWrite(buildCloudDoc(next))
     return next
   }
 
@@ -466,14 +422,6 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         clearTimeout(writeTimer)
         writeTimer = null
         flushed = flushCloudWrite()
-      }
-      if (watchHandle) {
-        try {
-          if (typeof watchHandle.close === 'function') watchHandle.close()
-        } catch {
-          /* ignore */
-        }
-        watchHandle = null
       }
       local.destroy()
       return flushed
@@ -551,13 +499,13 @@ export function forgetRoom(flowId) {
   }
 }
 
-// 删除云端房间文档（换号时使用）：返回 true 表示删除成功或房间本就不存在
+// 删除云端房间文档（换号时使用）：走 room 云函数，返回 true 表示删除成功
 export async function removeRoom(roomCode) {
   if (!roomCode) return false
   try {
     const app = await ensureCloudbase()
-    await app.database().collection(COLLECTION).doc(roomCode).remove()
-    return true
+    const res = await app.callFunction({ name: 'room', data: { action: 'remove', roomCode } })
+    return !!(res && res.result && res.result.ok)
   } catch (e) {
     console.warn('[sync] 删除云端旧房间失败', e)
     return false
