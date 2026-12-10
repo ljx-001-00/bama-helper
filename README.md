@@ -56,7 +56,7 @@
 
 - **前端**：Vue 3（Composition API + `<script setup>`）、Vue Router（Hash 模式，兼容 GitHub Pages 子路径部署）、Vite 5
 - **同步**：腾讯云 CloudBase 文档数据库，匿名登录 + 客户端最佳努力接入；云端失败自动降级到本地 BroadcastChannel
-- **测试**：ESLint（代码风格）、Playwright（3 条 E2E 冒烟测试，CI 里自动跑）
+- **测试**：ESLint（代码风格）、Node 内置 test runner（数据完整性与同步层单测）、Playwright（3 条 E2E 冒烟测试），CI 里全部自动跑
 - **部署**：GitHub Actions 自动构建 → GitHub Pages，推 main 分支即部署
 
 ## 同步机制与降级策略
@@ -111,6 +111,7 @@ npm run dev        # http://localhost:5173
 npm run build      # 输出到 dist/
 npm run preview    # 本地预览生产构建
 npm run lint       # ESLint 检查
+npm run test:unit  # Node 内置 test runner：数据完整性与同步层单测（6 条）
 ```
 
 开发模式默认走本地同步（BroadcastChannel），不连 CloudBase。要测云端同步，确保 `src/sync.js` 里的 `CLOUDBASE_ENV` 是你自己的 CloudBase 环境 ID，并且该环境已：
