@@ -213,7 +213,7 @@
           让子女用手机相机扫下面的码，就能看到你的办理进度。也可以把屏幕上的房间号念给 TA：<strong>{{ roomCode }}</strong>
         </p>
         <div class="qr-box">
-          <QrcodeVue :value="watchUrl" :size="200" level="M" />
+          <QrcodeVue :value="watchUrl" :size="220" level="M" render-as="svg" />
         </div>
         <p class="qr-tip">扫码后打开的就是子女查看页，进度会自动刷新</p>
         <button class="big-btn" @click="qrOpen = false">关闭</button>
