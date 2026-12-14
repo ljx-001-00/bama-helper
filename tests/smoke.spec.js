@@ -55,3 +55,50 @@ test('子女端能看到同一房间的进度', async ({ page }) => {
   await expect(page.locator('.summary')).toContainText('已完成 1 / 6 步')
   await expect(page.locator('.step-row').first()).toContainText('已完成')
 })
+
+test('重来一次后本机和子女端都清零', async ({ page }) => {
+  const room = newRoom()
+  await page.goto(`/#/guide/pension-certification?room=${room}`)
+  await page.getByRole('button', { name: '我做完了' }).click()
+  await expect(page.locator('.progress-text')).toContainText('已完成 1 步')
+
+  await page.locator('.reset-btn').click()
+  await page.getByRole('button', { name: '确认清空' }).click()
+  await expect(page.locator('.progress-text')).toContainText('已完成 0 步')
+
+  await page.goto(`/#/watch/${room}?flow=pension-certification`)
+  await expect(page.locator('.summary')).toContainText('已完成 0 / 6 步')
+})
+
+test('更换房间号后本机房间号确实变化', async ({ page }) => {
+  // 从首页正常进入（URL 不带 ?room=），换号必须生成新房间号而不是继续用旧的
+  await page.goto('/#/guide/pension-certification')
+  await page.getByRole('button', { name: /子女同步/ }).click()
+  const before = (await page.locator('.room-code').innerText()).trim()
+  expect(before).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/)
+
+  await page.locator('.rotate-btn').click()
+  await page.getByRole('button', { name: '确认更换' }).click()
+  await expect(page.locator('.room-code')).not.toHaveText(before)
+
+  const after = (await page.locator('.room-code').innerText()).trim()
+  expect(after).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10}$/)
+  expect(after).not.toBe(before)
+})
+
+test('子女端切换房间时清空旧房间的状态', async ({ page }) => {
+  const roomA = newRoom()
+  const roomB = newRoom()
+  await page.goto(`/#/guide/pension-certification?room=${roomA}`)
+  await page.getByRole('button', { name: '我做完了' }).click()
+  await expect(page.locator('.progress-text')).toContainText('已完成 1 步')
+
+  await page.goto(`/#/watch/${roomA}?flow=pension-certification`)
+  await expect(page.locator('.summary')).toContainText('已完成 1 / 6 步')
+
+  // 只改 hash：组件不会卸载，必须自己切到新房间
+  await page.evaluate((room) => {
+    window.location.hash = `#/watch/${room}?flow=pension-certification`
+  }, roomB)
+  await expect(page.locator('.summary')).toContainText('已完成 0 / 6 步')
+})

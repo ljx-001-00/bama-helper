@@ -229,6 +229,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     }
     lastCloudKey = key
     local.setRoom(room)
+    // 本地已被云端快照覆盖，没有待补写的改动了
+    dirty = false
   }
 
   async function pullOnce() {

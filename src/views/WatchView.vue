@@ -215,6 +215,12 @@ watch([roomCode, flowId], () => {
   aiText.value = ''
   aiError.value = ''
   aiTried.value = false
+  // 新房间拉取完成前不显示「还没收到进度」，否则会先闪一下黄框
+  emptyReady.value = false
+  if (emptyTimer) clearTimeout(emptyTimer)
+  emptyTimer = setTimeout(() => {
+    emptyReady.value = true
+  }, 2000)
   connectSync()
 })
 
