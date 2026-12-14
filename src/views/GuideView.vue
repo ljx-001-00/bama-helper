@@ -663,7 +663,13 @@ function setupSync() {
     // 收到比重置标记更旧的快照（云端延迟回写）直接丢弃
     if (!room || (room.resetAt || 0) < lastResetAt) return
     const resetDone = adoptResetIfNewer(room)
-    doneIds.value = resetDone ?? sanitizeDone(union(doneIds.value, room.doneIds || []))
+    if (resetDone) {
+      // 采用云端重置结果时同步落盘，否则刷新后会从本地读回旧进度再并集回去
+      doneIds.value = resetDone
+      saveDone()
+    } else {
+      doneIds.value = sanitizeDone(union(doneIds.value, room.doneIds || []))
+    }
     applyRoom(room)
   })
   syncModeStop = watch(sync.mode, (v) => {
