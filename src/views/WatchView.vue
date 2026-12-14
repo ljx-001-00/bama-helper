@@ -167,7 +167,15 @@ let sync = null
 let unsub = null
 let stopModeWatch = null
 
-onMounted(() => {
+function disconnectSync() {
+  if (unsub) unsub()
+  if (stopModeWatch) stopModeWatch()
+  if (sync) sync.destroy()
+  unsub = null
+  stopModeWatch = null
+  sync = null
+}
+function connectSync() {
   if (!flow.value) return
   sync = createSync({ flowId: flowId.value, roomCode: roomCode.value })
   mode.value = sync.mode.value
@@ -184,10 +192,30 @@ onMounted(() => {
   stopModeWatch = watch(sync.mode, (v) => {
     mode.value = v
   })
+}
+
+onMounted(() => {
+  connectSync()
   emptyTimer = setTimeout(() => {
     emptyReady.value = true
   }, 2000)
   window.addEventListener('keydown', onKeydown)
+})
+
+// 从 /watch/AAA 直接跳到 /watch/BBB 时组件不会卸载，需要手动切到新房间
+watch([roomCode, flowId], () => {
+  disconnectSync()
+  doneIds.value = []
+  photo.value = null
+  photoStatus.value = null
+  photoReply.value = null
+  photoStepId.value = null
+  helpAt.value = null
+  currentStepId.value = null
+  aiText.value = ''
+  aiError.value = ''
+  aiTried.value = false
+  connectSync()
 })
 
 function onKeydown(e) {
@@ -205,9 +233,7 @@ watch(zoom, (v) => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   if (emptyTimer) clearTimeout(emptyTimer)
-  if (unsub) unsub()
-  if (stopModeWatch) stopModeWatch()
-  if (sync) sync.destroy()
+  disconnectSync()
 })
 
 const isDone = (id) => doneIds.value.includes(id)
