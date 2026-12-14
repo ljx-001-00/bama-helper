@@ -3,7 +3,7 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'cloudfunctions/**'] },
+  { ignores: ['dist/**', 'node_modules/**'] },
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
   {
@@ -29,6 +29,18 @@ export default [
     languageOptions: {
       globals: {
         ...globals.node
+      }
+    }
+  },
+  {
+    // 云函数是 CommonJS，运行在 Node 环境
+    files: ['cloudfunctions/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'commonjs',
+      globals: {
+        ...globals.node,
+        fetch: 'readonly'
       }
     }
   }

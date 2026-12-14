@@ -230,6 +230,10 @@ const photoStepIndex = computed(() => {
   if (!flow.value || !photoStepId.value) return -1
   return flow.value.steps.findIndex((s) => s.id === photoStepId.value)
 })
+// 照片属于拍摄它的那一步：AI 提示要按这一步解释，不能跟着爸妈当前翻到的步骤走
+const photoStep = computed(() =>
+  photoStepIndex.value >= 0 ? flow.value.steps[photoStepIndex.value] : null
+)
 // 快捷回复比只说「重拍」更有用：告诉爸妈具体怎么改
 const quickReplies = [
   { icon: '🔍', text: '字太小，手机拿远一点' },
@@ -251,11 +255,12 @@ async function askAi() {
   aiTried.value = true
   aiText.value = ''
   aiError.value = ''
+  const stepForAi = photoStep.value || currentStep.value
   const r = await aiInspect({
     image: photo.value,
     flowTitle: flow.value ? flow.value.title : '',
-    stepTitle: currentStep.value ? currentStep.value.title : '',
-    stepDetail: currentStep.value ? currentStep.value.detail : ''
+    stepTitle: stepForAi ? stepForAi.title : '',
+    stepDetail: stepForAi ? stepForAi.detail : ''
   })
   if (r.ok) {
     aiText.value = r.text

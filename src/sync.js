@@ -372,7 +372,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
       writeRoom({ photoStatus: status, photoReply: reply || null })
     },
     clearPhoto() {
-      writeRoom({ photo: null, photoStatus: null, photoStepId: null, photoAt: null })
+      writeRoom({ photo: null, photoStatus: null, photoReply: null, photoStepId: null, photoAt: null })
     },
     // 把爸妈当前所在步骤同步给子女端
     setCurrentStep(stepId) {

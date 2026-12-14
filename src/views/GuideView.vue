@@ -186,7 +186,14 @@
     </div>
 
     <div class="photo-mask" v-if="rotateOpen" @click.self="rotateOpen = false">
-      <div class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="rotate-title" tabindex="-1">
+      <div
+        ref="rotateModal"
+        class="photo-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="rotate-title"
+        tabindex="-1"
+      >
         <h3 id="rotate-title">更换房间号？</h3>
         <p class="photo-privacy">
           换号后，本机不再绑定旧房间，并会尝试删除云端旧房间的进度和照片；删除成功时旧链接就打不开了，失败时会提示你。
@@ -290,6 +297,7 @@ const photoConfirmed = ref(false)
 const fileInput = ref(null)
 const photoModal = ref(null)
 const resetModal = ref(null)
+const rotateModal = ref(null)
 const qrModal = ref(null)
 const finishModal = ref(null)
 const imageError = ref(false)
@@ -326,6 +334,30 @@ function saveDone() {
   } catch {
     /* 忽略存储失败 */
   }
+}
+// 本机已知的云端重置标记：云端 resetAt 更新时说明别的设备点了「重来一次」，
+// 这时要以云端为准清空，不能再用并集把旧进度合并回来
+const resetKey = computed(() => `bama_reset_${roomCode.value}`)
+function loadResetMark() {
+  try {
+    return Number(localStorage.getItem(resetKey.value)) || 0
+  } catch {
+    return 0
+  }
+}
+function saveResetMark(v) {
+  try {
+    localStorage.setItem(resetKey.value, String(v))
+  } catch {
+    /* 忽略存储失败 */
+  }
+}
+function adoptResetIfNewer(room) {
+  const cloudReset = (room && room.resetAt) || 0
+  if (cloudReset <= lastResetAt) return null
+  lastResetAt = cloudReset
+  saveResetMark(cloudReset)
+  return sanitizeDone(room.doneIds || [])
 }
 
 const step = computed(() => flow.value?.steps[currentStep.value])
@@ -416,6 +448,7 @@ function applyRoom(room) {
 // 重来一次：清空本房间的进度与照片（本地 + 云端一起清零）
 function resetAll() {
   lastResetAt = Date.now()
+  saveResetMark(lastResetAt)
   doneIds.value = []
   saveDone()
   photo.value = null
@@ -599,7 +632,7 @@ function union(a, b) {
 function setupSync() {
   teardownSync()
   if (!flow.value) return
-  lastResetAt = 0
+  lastResetAt = loadResetMark()
   // 从分享链接带进来的房间号要落在本设备上，回首页再进才不会换成新房间
   if (route.query.room) bindRoom(props.id, String(route.query.room))
   sync = createSync({
@@ -611,8 +644,15 @@ function setupSync() {
   syncMode.value = sync.mode.value
   // 拉取房间已有进度，与本地合并（不丢掉任一端已完成的步骤），再把合并结果发布上去
   const room0 = sync.getCurrent()
-  const merged = sanitizeDone(union(doneIds.value, room0.doneIds))
-  if (merged.length !== doneIds.value.length) doneIds.value = merged
+  const resetDone = adoptResetIfNewer(room0)
+  if (resetDone) {
+    // 云端有更新的重置记录：直接采用云端结果，不能并集本地旧勾选
+    doneIds.value = resetDone
+    saveDone()
+  } else {
+    const merged = sanitizeDone(union(doneIds.value, room0.doneIds))
+    if (merged.length !== doneIds.value.length) doneIds.value = merged
+  }
   applyRoom(room0)
   // 刷新后恢复到上次停留的步骤，避免跳回第 1 步误导子女端
   const idx = flow.value.steps.findIndex((s) => s.id === room0.currentStepId)
@@ -622,7 +662,8 @@ function setupSync() {
   syncUnsub = sync.subscribe((room) => {
     // 收到比重置标记更旧的快照（云端延迟回写）直接丢弃
     if (!room || (room.resetAt || 0) < lastResetAt) return
-    doneIds.value = sanitizeDone(union(doneIds.value, room.doneIds || []))
+    const resetDone = adoptResetIfNewer(room)
+    doneIds.value = resetDone ?? sanitizeDone(union(doneIds.value, room.doneIds || []))
     applyRoom(room)
   })
   syncModeStop = watch(sync.mode, (v) => {
@@ -708,6 +749,7 @@ let lastFocused = null
 function activeDialog() {
   if (photoOpen.value) return photoModal.value
   if (resetOpen.value) return resetModal.value
+  if (rotateOpen.value) return rotateModal.value
   if (qrOpen.value) return qrModal.value
   if (finished.value) return finishModal.value
   return null
@@ -715,6 +757,7 @@ function activeDialog() {
 function closeTopDialog() {
   if (photoOpen.value) photoOpen.value = false
   else if (resetOpen.value) resetOpen.value = false
+  else if (rotateOpen.value) rotateOpen.value = false
   else if (qrOpen.value) qrOpen.value = false
 }
 function onKeydown(e) {
@@ -747,9 +790,9 @@ function onKeydown(e) {
     first.focus()
   }
 }
-watch([photoOpen, resetOpen, qrOpen, finished], ([p, r, q, f], [pp, pr, pq, pf]) => {
-  const isOpen = p || r || q || f
-  const wasOpen = pp || pr || pq || pf
+watch([photoOpen, resetOpen, rotateOpen, qrOpen, finished], ([p, r, ro, q, f], [pp, pr, pro, pq, pf]) => {
+  const isOpen = p || r || ro || q || f
+  const wasOpen = pp || pr || pro || pq || pf
   if (isOpen && !wasOpen) lastFocused = document.activeElement
   if (isOpen) {
     nextTick(() => activeDialog()?.focus())

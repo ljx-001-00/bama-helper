@@ -16,6 +16,20 @@
           "config": "0 0 3 * * * *"
         }
       ]
+    },
+    {
+      "name": "room",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 10,
+      "memorySize": 256
+    },
+    {
+      "name": "aiHint",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 20,
+      "memorySize": 256
     }
   ]
 }
