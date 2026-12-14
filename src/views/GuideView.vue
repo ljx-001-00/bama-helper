@@ -276,7 +276,15 @@ const toastMsg = ref('')
 let utterance = null
 let toastTimer = null
 
-const storageKey = computed(() => `bama_progress_${props.id}`)
+// 房间号优先用链接带过来的 ?room=，否则本设备为该流程生成一个（持久化）
+const roomNonce = ref(0)
+const roomCode = computed(() => {
+  roomNonce.value // 读一次建立依赖：换号后必须强制重新计算，否则 computed 会继续返回旧房间号
+  return route.query.room ? String(route.query.room) : getRoomCode(props.id)
+})
+const watchUrl = computed(() => buildWatchUrl(roomCode.value, props.id))
+// 进度按「流程 + 房间」隔离：同一台设备打开不同房间时不会互相串进度
+const storageKey = computed(() => `bama_progress_${props.id}_${roomCode.value}`)
 
 // 只保留当前流程里真实存在的步骤，避免旧数据让进度超过 100%
 const validStepIds = computed(() => new Set((flow.value?.steps || []).map((s) => s.id)))
@@ -312,9 +320,7 @@ const finished = ref(false)
 // 比固定 3 秒时间窗可靠（云端延迟超过 3 秒也不会把旧进度合并回来）
 let lastResetAt = 0
 
-// 同步层：房间号优先用链接带过来的 ?room=，否则本设备为该流程生成一个（持久化）
-const roomCode = computed(() => (route.query.room ? String(route.query.room) : getRoomCode(props.id)))
-const watchUrl = computed(() => buildWatchUrl(roomCode.value, props.id))
+// 同步层状态
 const syncMode = ref('local')
 const invited = ref(false)
 let sync = null
@@ -395,19 +401,31 @@ function triggerPick() {
   if (fileInput.value) fileInput.value.click()
 }
 // 本地压缩：最长边 720px、JPEG 0.6，约 50~90KB，避免大图占用房间文档
+// room 云函数限制照片 ≤ 400000 字符：超过就逐档降尺寸/质量，避免上传被拒
+const PHOTO_MAX_CHARS = 380000
 function compressImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file)
     const img = new Image()
     img.onload = () => {
-      const max = 720
-      const scale = Math.min(1, max / Math.max(img.width, img.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.round(img.width * scale)
-      canvas.height = Math.round(img.height * scale)
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+      const tries = [
+        { max: 720, quality: 0.6 },
+        { max: 600, quality: 0.45 },
+        { max: 480, quality: 0.35 }
+      ]
+      let out = ''
+      for (const t of tries) {
+        const scale = Math.min(1, t.max / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(img.width * scale))
+        canvas.height = Math.max(1, Math.round(img.height * scale))
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        out = canvas.toDataURL('image/jpeg', t.quality)
+        if (out.length <= PHOTO_MAX_CHARS) break
+      }
       URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.6))
+      if (out.length > PHOTO_MAX_CHARS) reject(new Error('photo too large'))
+      else resolve(out)
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
@@ -421,8 +439,12 @@ async function onPickPhoto(e) {
   if (!f) return
   try {
     pendingPhoto.value = await compressImage(f)
-  } catch {
-    showToast('照片读取失败，请再试一次')
+  } catch (err) {
+    showToast(
+      err && err.message === 'photo too large'
+        ? '这张照片太大了，请换一张简单点的再拍'
+        : '照片读取失败，请再试一次'
+    )
   }
   e.target.value = ''
 }
@@ -475,11 +497,13 @@ async function rotateRoom() {
   // 先停同步并等最后一次写入落地，否则删完旧房间可能又被延迟写回
   await teardownSync()
   forgetRoom(props.id)
+  // roomCode 是 computed：删掉本地房间号后不主动失效，computed 会继续返回旧房间号
+  roomNonce.value++
   const removed = await removeRoom(oldCode)
   const query = { ...route.query }
   delete query.room
   await router.replace({ name: 'guide', params: { id: props.id }, query })
-  setupSync()
+  // 房间号变化后由 watch 统一重新加载进度并重建同步
   syncOpen.value = true
   showToast(
     removed
@@ -739,16 +763,16 @@ watch(helpAt, (v, old) => {
   if (!v && old) showToast('子女已经看到求助，马上联系你')
 })
 
-watch(
-  () => props.id,
-  () => {
+watch([() => props.id, roomCode], ([id], [prevId]) => {
+  if (id !== prevId) {
     currentStep.value = 0
     imageError.value = false
-    doneIds.value = loadDone()
     stopVoice()
-    setupSync()
   }
-)
+  // 流程或房间变了：进度按新房间重新读，再重建同步
+  doneIds.value = loadDone()
+  setupSync()
+})
 
 // 弹窗无障碍：Esc 关闭、焦点进入弹窗、Tab 在弹窗内循环
 let lastFocused = null

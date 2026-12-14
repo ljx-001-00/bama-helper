@@ -192,6 +192,10 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
   let connectPromise = null
   let idleHandle = null
   let visibilityBound = false
+  // 本地有改动还没成功写上云端：恢复云端后要补写一次
+  let dirty = false
+  // 业务校验/限流被拒不代表云端不可用：不能因此把同步永久降级成「本地演示」
+  const BUSINESS_CODES = new Set(['RATE_LIMIT', 'BAD_ROOM_DATA', 'BAD_ROOM', 'BAD_ACTION'])
 
   // 统一走 room 云函数：只按房间号精确访问，不暴露数据库集合
   async function callRoom(action, payload) {
@@ -245,6 +249,13 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
       await pullOnce()
       pollFailures = 0
       pollDelay = 2000
+      // 轮询成功说明云端已恢复：把模式切回云端，并补写掉线期间积累的本地改动
+      // 只在「从本地恢复回云端」这一刻补写，避免被业务校验拒绝的快照每 2 秒重发一次
+      if (cloudApp && !cloudReady) {
+        cloudReady = true
+        mode.value = 'cloud'
+        if (dirty) scheduleCloudWrite(buildCloudDoc(local.getCurrent()))
+      }
     } catch (e) {
       pollFailures += 1
       pollDelay = Math.min(30000, 2000 * 2 ** Math.min(pollFailures, 4))
@@ -284,6 +295,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         cloudApp = null
         cloudReady = false
         mode.value = 'local'
+        // 允许之后再次点击「邀请/分享」时重试连接，而不是一直用失败的 Promise
+        connectPromise = null
       }
     })()
     return connectPromise
@@ -323,9 +336,13 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     writePromise = callRoom('set', { room: doc })
       .then(() => {
         lastCloudKey = roomKey(doc)
+        dirty = false
       })
       .catch((e) => {
+        const code = String((e && e.message) || '').split(':')[0]
         console.error('[sync] 云端写入失败', e)
+        // 被限流或字段校验拒绝：云端本身没问题，保持云端模式等下次写入重试
+        if (BUSINESS_CODES.has(code)) return
         cloudReady = false
         mode.value = 'local'
       })
@@ -346,6 +363,7 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     const current = local.getCurrent()
     const next = { ...current, ...patch, rev: (current.rev || 0) + 1 }
     local.setRoom(next)
+    dirty = true
     if (cloudReady && cloudApp) scheduleCloudWrite(buildCloudDoc(next))
     return next
   }

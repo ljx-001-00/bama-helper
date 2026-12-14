@@ -144,9 +144,10 @@ import { createSync, aiInspect } from '@/sync'
 
 const route = useRoute()
 const router = useRouter()
-const roomCode = route.params.roomCode
-const flowId = route.query.flow
-const flow = computed(() => flowsData.flows.find((f) => f.id === flowId) || null)
+// 路由参数用 computed：同一组件被复用（换房间/换流程）时界面要跟着切
+const roomCode = computed(() => String(route.params.roomCode || ''))
+const flowId = computed(() => String(route.query.flow || ''))
+const flow = computed(() => flowsData.flows.find((f) => f.id === flowId.value) || null)
 
 const doneIds = ref([])
 const photo = ref(null)
@@ -168,7 +169,7 @@ let stopModeWatch = null
 
 onMounted(() => {
   if (!flow.value) return
-  sync = createSync({ flowId: flowId, roomCode })
+  sync = createSync({ flowId: flowId.value, roomCode: roomCode.value })
   mode.value = sync.mode.value
   // WatchView 以房间真值为准（直接替换显示）
   unsub = sync.subscribe((room) => {
@@ -283,7 +284,7 @@ function goHome() {
 }
 function openGuide() {
   // 跳到操作端并带上同一个房间号，两端共享进度
-  router.push({ name: 'guide', params: { id: flowId }, query: { room: roomCode } })
+  router.push({ name: 'guide', params: { id: flowId.value }, query: { room: roomCode.value } })
 }
 </script>
 
