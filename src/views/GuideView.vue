@@ -197,7 +197,7 @@
         <h3 id="rotate-title">更换房间号？</h3>
         <p class="photo-privacy">
           换号后，本机不再绑定旧房间，并会尝试删除云端旧房间的进度和照片；删除成功时旧链接就打不开了，失败时会提示你。
-          子女需要重新扫新二维码才能看到新进度。
+          本机进度会从第 1 步重新开始，子女需要重新扫新二维码才能看到新进度。
         </p>
         <div class="modal-actions">
           <button class="cancel" @click="rotateOpen = false">先不换</button>
