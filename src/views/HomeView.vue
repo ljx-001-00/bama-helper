@@ -100,7 +100,32 @@ function setRole(next) {
 // 子女手动输入房间号查看进度（与房间号字符集保持一致，去掉易混淆的 0/O/1/I）
 const pickFlow = ref(flows.length ? flows[0].id : '')
 const roomInput = ref('')
+const ROOM_LINK_RE = /(?:watch\/|room=)([ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10})/i
+const FLOW_LINK_RE = /[?&]flow=([a-z0-9-]+)/i
+const GUIDE_LINK_RE = /#\/guide\/([a-z0-9-]+)/i
+
+// 从任意文本里解析出房间号和事项：整条分享链接、拖拽、自动填充等非粘贴路径也能命中。
+// 单一入口，onPaste 和 cleanRoom 共用，避免两套正则各改各的。
+function parsePastedLink(text) {
+  if (!text || (!text.includes('/') && !text.includes('room='))) return null
+  const room = text.match(ROOM_LINK_RE)
+  const flowId = text.match(FLOW_LINK_RE) || text.match(GUIDE_LINK_RE)
+  if (!room && !flowId) return null
+  return { room: room ? room[1].toUpperCase() : null, flowId: flowId ? flowId[1] : null }
+}
+function applyLink(parsed) {
+  if (parsed?.room) roomInput.value = parsed.room
+  if (parsed?.flowId && flows.some((f) => f.id === parsed.flowId)) pickFlow.value = parsed.flowId
+}
+
+// 输入清洗：如果框里出现链接形态，就提取出房间号（兜底 onPaste 没拦住的路径，
+// 比如拖拽、自动填充）；否则只保留合法字符并截到 10 位。
 function cleanRoom() {
+  const parsed = parsePastedLink(roomInput.value)
+  if (parsed?.room) {
+    applyLink(parsed)
+    return
+  }
   roomInput.value = roomInput.value
     .toUpperCase()
     .replace(/[^ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/g, '')
@@ -115,16 +140,12 @@ function openWatch() {
   })
 }
 
-// 粘贴整条分享链接时，自动解析出房间号和事项，省得手动挑事项
+// 粘贴整条分享链接时，直接解析并拦住默认插入，避免整条链接先落进输入框
 function onPaste(e) {
-  const text = e.clipboardData?.getData('text') || ''
-  if (!text.includes('/') && !text.includes('room=')) return
-  const room = text.match(/(?:watch\/|room=)([ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{10})/i)
-  const flowId = text.match(/[?&]flow=([a-z0-9-]+)/i) || text.match(/#\/guide\/([a-z0-9-]+)/i)
-  if (!room && !flowId) return
+  const parsed = parsePastedLink(e.clipboardData?.getData('text') || '')
+  if (!parsed) return
   e.preventDefault()
-  if (room) roomInput.value = room[1].toUpperCase()
-  if (flowId && flows.some((f) => f.id === flowId[1])) pickFlow.value = flowId[1]
+  applyLink(parsed)
 }
 
 // 长者字号切换：标准 / 大字，全局生效并记住选择

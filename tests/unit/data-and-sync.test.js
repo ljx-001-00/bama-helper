@@ -4,13 +4,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
+// 直接引用生产代码里的规则，而不是在测试里复制一份（复制 = 自证，生产代码改了测试也发现不了）
+import { genRoomCode, ROOM_CHARS, ROOM_CODE_LENGTH } from '../../src/sync.js'
+
 const here = dirname(fileURLToPath(import.meta.url))
 const flowsData = JSON.parse(readFileSync(resolve(here, '../../src/data/flows.json'), 'utf8'))
 const flows = flowsData.flows
-
-// 房间号字符集与 App 保持一致（去掉易混淆的 0/O/1/I）
-const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-const ROOM_CODE_LENGTH = 10
 
 test('流程数据：10 个流程且 id 唯一', () => {
   assert.equal(flows.length, 10)
@@ -59,19 +58,20 @@ test('流程数据：刷脸标识与步骤文案一致', () => {
   }
 })
 
-test('房间号：10 位且只用易辨识字符', () => {
-  // 与 sync.js 的 genRoomCode 保持同一规则
+test('房间号：10 位且只用易辨识字符（直接调用生产代码 genRoomCode）', () => {
   const charset = new Set(ROOM_CHARS)
-  assert.equal(ROOM_CHARS.length, 32)
-  const sample = Array.from({ length: 200 }, () => {
-    const chars = ROOM_CHARS
-    return Array.from({ length: ROOM_CODE_LENGTH }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
-  })
-  for (const code of sample) {
-    assert.equal(code.length, ROOM_CODE_LENGTH)
-    for (const ch of code) assert.ok(charset.has(ch), `出现了不该有的字符 ${ch}`)
-  }
+  // 校验字符集本身：32 个易辨识字符，不含 0/1/O/I
+  assert.equal(ROOM_CHARS.length, 32, '字符集应为 32 个易辨识字符')
   assert.ok(!/[01OI]/.test(ROOM_CHARS), '字符集不应包含易混淆的 0/1/O/I')
+  // 校验生产函数的输出：长度、字符合法、多次生成不完全相同（排除常量返回）
+  const seen = new Set()
+  for (let i = 0; i < 500; i++) {
+    const code = genRoomCode()
+    assert.equal(code.length, ROOM_CODE_LENGTH, `房间号长度应为 10，实际 ${code.length}`)
+    for (const ch of code) assert.ok(charset.has(ch), `出现了不该有的字符 ${ch}`)
+    seen.add(code)
+  }
+  assert.ok(seen.size > 1, 'genRoomCode 多次生成结果不应完全相同')
 })
 
 test('同步层：房间号持久化与分享链接构造', async () => {

@@ -4,7 +4,9 @@ import { ref } from 'vue'
 const CLOUDBASE_ENV = 'decade-d9gavnjjjeede7c27'
 const CHANNEL_NAME = 'bama-sync'
 // 房间号长度：32 个字符里取 10 位，避免被枚举后批量读取他人房间
-const ROOM_CODE_LENGTH = 10
+export const ROOM_CODE_LENGTH = 10
+// 房间号字符集：去掉易混淆的 0/O/1/I，导出供单测引用同一份规则（避免测试自证）
+export const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 // 云端写入节流间隔：连续勾选步骤时只提交最后一次快照
 const WRITE_THROTTLE_MS = 400
 const LS_ROOM_PREFIX = 'bama_room_' // 房间数据在 localStorage 的键前缀
@@ -477,8 +479,9 @@ export function getRoomCode(flowId) {
   }
   return code
 }
-function genRoomCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 去掉易混淆的 0/O/1/I
+// 生成房间号：导出给单测直接调用，验证的是生产代码本身而不是测试里复制的一份规则
+export function genRoomCode() {
+  const chars = ROOM_CHARS
   const arr = new Uint8Array(ROOM_CODE_LENGTH)
   try {
     crypto.getRandomValues(arr)

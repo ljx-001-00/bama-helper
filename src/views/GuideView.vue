@@ -741,7 +741,7 @@ function previewWatch() {
   window.open(url, '_blank', 'noopener')
 }
 const syncModeText = computed(() =>
-  syncMode.value === 'cloud' ? '🌐 云端实时同步' : '💻 本地演示（同设备多标签）'
+  syncMode.value === 'cloud' ? '🌐 云端同步' : '💻 本机记录中，连上子女后同步'
 )
 
 watch(currentStep, () => {

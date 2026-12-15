@@ -309,7 +309,7 @@ const progressPct = computed(() =>
   flow.value ? Math.round((doneCount.value / flow.value.steps.length) * 100) : 0
 )
 const modeText = computed(() => (mode.value === 'cloud' ? '🌐 云端同步' : '💻 本地演示'))
-const liveText = computed(() => (mode.value === 'cloud' ? '实时同步中' : '同设备多标签演示中'))
+const liveText = computed(() => (mode.value === 'cloud' ? '约 2 秒同步一次' : '同设备演示中'))
 
 function goHome() {
   router.push({ name: 'home' })
