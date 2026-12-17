@@ -120,7 +120,9 @@
         <button class="we-btn" :disabled="roomInput.length !== 10" @click="openWatch">查看进度</button>
         <div class="we-demo">
           <button class="we-demo-btn" @click="openDemoRoom">👀 体验示例房间（示例数据）</button>
-          <p class="we-demo-note">示例数据，非真实办理记录：预置了社保待遇资格认证的进度和一张模拟截图</p>
+          <p class="we-demo-note">
+            示例数据，非真实办理记录：预置了社保待遇资格认证的进度；照片按隐私设计 72 小时后会自动清理
+          </p>
         </div>
       </section>
     </div>
