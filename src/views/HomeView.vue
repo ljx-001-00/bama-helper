@@ -30,20 +30,70 @@
       </button>
     </div>
 
+    <div class="demo-entry">
+      <button class="demo-btn" @click="openDemo">🖥️ 双端同屏演示（左边爸妈 · 右边子女）</button>
+    </div>
+
     <div class="notice" v-if="disclaimer">{{ disclaimer }}</div>
 
     <div class="container home-container">
-      <ul class="flow-list" v-if="role === 'parent'">
-        <li v-for="flow in flows" :key="flow.id" class="flow-card">
-          <div class="flow-icon">{{ flow.icon }}</div>
-          <div class="flow-body">
-            <h2 class="flow-title">{{ flow.title }}</h2>
-            <p class="flow-sub">{{ flow.subtitle }}</p>
-            <span class="verify-badge" v-if="flow.needsVerify">可能需要刷脸</span>
+      <template v-if="role === 'parent'">
+        <div class="ask-box">
+          <label class="ask-label" for="ask-input">不知道办哪个？打字问问</label>
+          <div class="ask-row">
+            <input
+              id="ask-input"
+              v-model="askText"
+              class="ask-input"
+              placeholder="比如：每年领养老金刷脸"
+              aria-label="不知道办哪个？打字问问"
+              @keyup.enter="askMatch"
+            />
+            <button class="ask-btn" @click="askMatch">帮我找</button>
+            <button
+              v-if="voiceAskSupported"
+              class="ask-mic"
+              type="button"
+              aria-label="语音说出要办的事"
+              @click="startVoiceAsk"
+            >
+              🎤
+            </button>
           </div>
-          <button class="start-btn" @click="go(flow.id)">开始办理</button>
-        </li>
-      </ul>
+          <p class="ask-hint" v-if="askHint">{{ askHint }}</p>
+          <div class="ask-matches" v-if="matches.length">
+            <button
+              v-for="m in matches"
+              :key="m.flow.id"
+              class="ask-match"
+              @click="go(m.flow.id)"
+            >
+              {{ m.flow.icon }} {{ m.flow.title }} · 去办 →
+            </button>
+          </div>
+          <p class="ask-empty" v-else-if="asked">
+            没听明白。可以换个说法，或直接看下面的清单，也可以打 12333 问。
+          </p>
+        </div>
+
+        <ul class="flow-list">
+          <li
+            v-for="flow in flows"
+            :id="'flow-' + flow.id"
+            :key="flow.id"
+            class="flow-card"
+            :class="{ hit: highlightId === flow.id }"
+          >
+            <div class="flow-icon">{{ flow.icon }}</div>
+            <div class="flow-body">
+              <h2 class="flow-title">{{ flow.title }}</h2>
+              <p class="flow-sub">{{ flow.subtitle }}</p>
+              <span class="verify-badge" v-if="flow.needsVerify">可能需要刷脸</span>
+            </div>
+            <button class="start-btn" @click="go(flow.id)">开始办理</button>
+          </li>
+        </ul>
+      </template>
 
       <section class="watch-entry" v-else>
         <div class="we-head">
@@ -68,6 +118,10 @@
         />
         <p class="we-hint">直接把爸妈发来的整条链接粘贴到上面，会自动填好事项和房间号</p>
         <button class="we-btn" :disabled="roomInput.length !== 10" @click="openWatch">查看进度</button>
+        <div class="we-demo">
+          <button class="we-demo-btn" @click="openDemoRoom">👀 体验示例房间（示例数据）</button>
+          <p class="we-demo-note">示例数据，非真实办理记录：预置了社保待遇资格认证的进度和一张模拟截图</p>
+        </div>
       </section>
     </div>
 
@@ -78,9 +132,10 @@
 </template>
 
 <script setup>
-import { nextTick, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import flowsData from '@/data/flows.json'
+import { matchFlows } from '@/intent'
 
 const router = useRouter()
 const flows = flowsData.flows
@@ -88,6 +143,73 @@ const disclaimer = flowsData.meta.disclaimer
 const privacyNote = flowsData.meta.privacyNote
 
 const go = (id) => router.push({ name: 'guide', params: { id } })
+const openDemo = () => router.push({ name: 'demo' })
+// 演示房间：预置进度 + 示例截图，供评委/访客一键体验子女端
+const DEMO_ROOM = 'DEMK7Q2X9R'
+const DEMO_FLOW = 'pension-certification'
+function openDemoRoom() {
+  router.push({ name: 'watch', params: { roomCode: DEMO_ROOM }, query: { flow: DEMO_FLOW } })
+}
+
+// ---------- 首页「不知道办哪个？」：本地意图匹配，不需要联网 ----------
+const askText = ref('')
+const matches = ref([])
+const asked = ref(false)
+const highlightId = ref('')
+const askHint = ref('')
+const voiceAskSupported = ref(false)
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    voiceAskSupported.value = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
+  }
+})
+function askMatch() {
+  const text = askText.value.trim()
+  askHint.value = ''
+  if (!text) {
+    matches.value = []
+    highlightId.value = ''
+    asked.value = false
+    return
+  }
+  asked.value = true
+  matches.value = matchFlows(text, flows, 3)
+  highlightId.value = matches.value.length ? matches.value[0].flow.id : ''
+  if (highlightId.value && typeof document !== 'undefined') {
+    nextTick(() => {
+      document
+        .getElementById(`flow-${highlightId.value}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+}
+function startVoiceAsk() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition
+  if (!SR) {
+    askHint.value = '这台手机暂时不支持语音，请直接打字'
+    return
+  }
+  try {
+    const recog = new SR()
+    recog.lang = 'zh-CN'
+    recog.interimResults = false
+    recog.maxAlternatives = 1
+    recog.onresult = (e) => {
+      const text = e.results?.[0]?.[0]?.transcript || ''
+      if (text) {
+        askText.value = text
+        askMatch()
+      }
+    }
+    recog.onerror = () => {
+      askHint.value = '语音没听清，请直接打字'
+    }
+    askHint.value = '请说出你要办的事，比如：领养老金刷脸'
+    recog.start()
+  } catch {
+    askHint.value = '语音暂时用不了，请直接打字'
+  }
+}
 
 // 角色入口：爸妈默认看办事清单，子女只看进度查询，避免往下翻很久
 const role = ref('parent')
@@ -373,6 +495,124 @@ function setFont(large) {
 }
 .we-btn:disabled {
   opacity: 0.45;
+}
+.demo-entry {
+  padding: 0 20px 12px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+.demo-btn {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  background: var(--color-card);
+  border: 1px dashed var(--color-primary);
+  border-radius: var(--radius);
+}
+.ask-box {
+  margin: 16px 0 4px;
+  padding: 16px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.ask-label {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ask-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 12px;
+  font-size: 17px;
+  font-family: inherit;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.ask-btn {
+  flex-shrink: 0;
+  min-height: 50px;
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--color-primary);
+  border-radius: var(--radius);
+}
+.ask-mic {
+  flex-shrink: 0;
+  width: 50px;
+  min-height: 50px;
+  font-size: 20px;
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+.ask-hint {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+.ask-matches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+.ask-match {
+  min-height: 46px;
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+.ask-empty {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #92400e;
+}
+.flow-card.hit {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+.we-demo {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--color-border);
+}
+.we-demo-btn {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-primary-dark);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+.we-demo-note {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
 }
 .foot {
   padding: 0 20px 32px;

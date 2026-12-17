@@ -34,6 +34,9 @@ function normalizeRoom(obj) {
     helpAt: typeof o.helpAt === 'number' && o.helpAt > 0 ? o.helpAt : null, // 「我卡住了」求助时间戳
     // 「重来一次」的持久化标记：比客户端时间窗可靠，云端延迟回写旧进度时可据此丢弃
     resetAt: typeof o.resetAt === 'number' && o.resetAt > 0 ? o.resetAt : null,
+    // 子女发给爸妈屏幕的一句操作提示（发到房间后由操作端大字展示并朗读）
+    guidanceText: typeof o.guidanceText === 'string' && o.guidanceText ? o.guidanceText : null,
+    guidanceAt: typeof o.guidanceAt === 'number' && o.guidanceAt > 0 ? o.guidanceAt : null,
     // 版本号：每次写入自增，优先用它判断新旧，降低对设备时钟的依赖
     rev: typeof o.rev === 'number' && o.rev > 0 ? o.rev : 0,
     updatedAt: typeof o.updatedAt === 'number' ? o.updatedAt : 0 // 整份房间数据的更新时间
@@ -51,7 +54,9 @@ function roomKey(room) {
     r.photoStepId || '',
     r.currentStepId || '',
     r.helpAt || '',
-    r.resetAt || ''
+    r.resetAt || '',
+    r.guidanceText || '',
+    r.guidanceAt || ''
   ].join('|')
 }
 
@@ -400,6 +405,15 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
     setCurrentStep(stepId) {
       writeRoom({ currentStepId: stepId || null })
     },
+    // 子女发给爸妈屏幕的一句操作提示：写入后操作端会弹大字卡片并朗读
+    setGuidance(text) {
+      const clean = typeof text === 'string' ? text.trim().slice(0, 160) : ''
+      if (!clean) return
+      writeRoom({ guidanceText: clean, guidanceAt: Date.now() })
+    },
+    clearGuidance() {
+      writeRoom({ guidanceText: null, guidanceAt: null })
+    },
     // 「我卡住了」：子女端立刻显示醒目求助提示
     requestHelp() {
       writeRoom({ helpAt: Date.now() })
@@ -418,6 +432,8 @@ export function createSync({ flowId, roomCode, autoConnect = true }) {
         photoStepId: null,
         photoAt: null,
         helpAt: null,
+        guidanceText: null,
+        guidanceAt: null,
         resetAt: Date.now()
       })
     },

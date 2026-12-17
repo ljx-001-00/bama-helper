@@ -86,6 +86,37 @@ test('更换房间号后本机房间号确实变化', async ({ page }) => {
   expect(after).not.toBe(before)
 })
 
+test('子女发的提示会弹到爸妈屏幕上', async ({ context }) => {
+  const room = newRoom()
+  const parent = await context.newPage()
+  await parent.goto(`/#/guide/pension-certification?room=${room}&local=1`)
+  const child = await context.newPage()
+  await child.goto(`/#/watch/${room}?flow=pension-certification&local=1`)
+
+  await child.locator('.guidance-input').fill('点右上角绿色按钮')
+  await child.getByRole('button', { name: /发给爸妈屏幕并朗读/ }).click()
+
+  await expect(parent.locator('.guidance-pop')).toBeVisible()
+  await expect(parent.locator('.guidance-pop-text')).toHaveText('点右上角绿色按钮')
+})
+
+test('首页找事项：打字能匹配并高亮对应流程', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('不知道办哪个？打字问问').fill('每年领养老金刷脸')
+  await page.getByRole('button', { name: '帮我找' }).click()
+  await expect(page.locator('.ask-match').first()).toContainText('社保待遇资格认证')
+  await expect(page.locator('.flow-card.hit .flow-title')).toHaveText('社保待遇资格认证')
+})
+
+test('双端同屏演示：左边勾选，右边同步看到', async ({ page }) => {
+  await page.goto('/#/demo')
+  const guide = page.frameLocator('iframe[title="爸妈操作端演示"]')
+  const watch = page.frameLocator('iframe[title="子女查看端演示"]')
+  await guide.getByRole('button', { name: '我做完了' }).click()
+  await expect(guide.locator('.progress-text')).toContainText('已完成 1 步')
+  await expect(watch.locator('.summary')).toContainText('已完成 1 / 6 步')
+})
+
 test('子女端切换房间时清空旧房间的状态', async ({ page }) => {
   const roomA = newRoom()
   const roomB = newRoom()

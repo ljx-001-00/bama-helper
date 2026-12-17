@@ -27,6 +27,11 @@ test('room 云函数：字段白名单与照片校验', () => {
   assert.equal(ok.room.photoReply.length, 200, '回复应截断到 200 字')
   assert.equal('evil' in ok.room, false, '非白名单字段不应保留')
 
+  // 子女发给爸妈的提示：属于白名单，文本截断到 160 字
+  const guided = sanitizeRoom({ guidanceText: 'x'.repeat(200), guidanceAt: 1700000000000 })
+  assert.equal(guided.room.guidanceText.length, 160, '提示文本应截断到 160 字')
+  assert.equal(guided.room.guidanceAt, 1700000000000)
+
   assert.equal(sanitizeRoom({ photo: 'http://example.com/a.jpg' }).error, '照片格式不合法')
   assert.equal(
     sanitizeRoom({ photo: `data:image/jpeg;base64,${'A'.repeat(400001)}` }).error,

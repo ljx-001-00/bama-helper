@@ -7,6 +7,16 @@
 
     <div class="toast" v-show="toastMsg" role="status" aria-live="polite">{{ toastMsg }}</div>
 
+    <div class="guidance-pop" v-if="guidanceOpen && guidanceText" role="alert" aria-live="assertive">
+      <div class="guidance-pop-head">📣 子女给你发来一条提示</div>
+      <p class="guidance-pop-text">{{ guidanceText }}</p>
+      <div class="guidance-pop-actions">
+        <button class="g-play" @click="speakGuidanceNow">🔊 再听一遍</button>
+        <button class="g-ok" @click="dismissGuidance">知道了</button>
+      </div>
+      <p class="guidance-voice-hint" v-if="voiceHint">{{ voiceHint }}</p>
+    </div>
+
     <div class="progress-wrap">
       <div class="progress-text">
         第 {{ currentStep + 1 }} 步 / 共 {{ flow.steps.length }} 步 · 已完成 {{ doneCount }} 步
@@ -61,6 +71,11 @@
         <button class="voice-btn" :class="{ speaking }" v-if="voiceSupported" @click="toggleVoice">
           {{ speaking ? '⏹ 停止朗读' : '🔊 朗读这一步' }}
         </button>
+        <p class="voice-hint" v-if="voiceHint">{{ voiceHint }}</p>
+
+        <button class="search-copy-btn" v-if="searchTerm" @click="copySearchTerm">
+          📋 {{ searchCopied ? '已复制，去微信顶部搜索框粘贴' : `复制“${searchTerm}”（去微信粘贴搜索）` }}
+        </button>
 
         <div class="image-box" v-if="!step.image || imageError">
           <span>示意图暂时加载不出来，<br />按上面的文字步骤操作就可以</span>
@@ -95,6 +110,7 @@
         <button class="help-btn" :class="{ sent: !!helpAt }" @click="askHelp">
           {{ helpAt ? '🙋 已经告诉子女你卡住了' : '🙋 我卡住了，叫子女帮帮我' }}
         </button>
+        <a class="hotline-btn" href="tel:12333">📞 一键拨打 12333 人社热线</a>
       </div>
 
       <div class="nav-buttons">
@@ -136,6 +152,7 @@
         <p class="photo-privacy">
           照片只用于这次核对：在你的手机上压缩后，存进你们的专属房间（房间号 {{ roomCode }}），子女能看到，你也可以随时删除。请尽量只拍办事页面，避免拍到完整身份证号。
         </p>
+        <p class="fraud-warn">⚠️ 凡是索要验证码、密码，或者让你转账的，都是诈骗，别信。</p>
         <input
           ref="fileInput"
           type="file"
@@ -269,12 +286,17 @@ const privacyNote = flowsData.meta.privacyNote
 
 const currentStep = ref(0)
 const copied = ref(false)
+const searchCopied = ref(false)
 const speaking = ref(false)
+const voiceHint = ref('')
 const voiceSupported = ref(typeof window !== 'undefined' && 'speechSynthesis' in window)
 const shared = ref(false)
 const toastMsg = ref('')
-let utterance = null
 let toastTimer = null
+let voiceFallbackTimer = null
+let speechToken = 0
+const VOICE_FALLBACK_HINT =
+  '听不到声音？可以换手机自带浏览器打开，或点「子女同步」让子女电话念给你听。'
 
 // 房间号优先用链接带过来的 ?room=，否则本设备为该流程生成一个（持久化）
 const roomNonce = ref(0)
@@ -315,7 +337,11 @@ const roomCopied = ref(false)
 const syncOpen = ref(false)
 const rotateOpen = ref(false)
 const helpAt = ref(null)
+const guidanceText = ref(null)
+const guidanceAt = ref(null)
+const guidanceOpen = ref(false)
 const finished = ref(false)
+let lastGuidanceAt = 0
 // 清空时记录重置时间：此后收到的、重置标记更旧的房间快照一律丢弃，
 // 比固定 3 秒时间窗可靠（云端延迟超过 3 秒也不会把旧进度合并回来）
 let lastResetAt = 0
@@ -367,6 +393,8 @@ function adoptResetIfNewer(room) {
 }
 
 const step = computed(() => flow.value?.steps[currentStep.value])
+// 去微信/支付宝里搜索用的关键词（复制给老人，省得切换输入法打字）
+const searchTerm = computed(() => flow.value?.searchTerm || '')
 // 照片只属于拍摄它的那一步，切到别的步骤不显示，避免把上一步的照片带过来
 const hasPhoto = computed(() => !!photo.value && !!step.value && photoStepId.value === step.value.id)
 const photoStepNo = computed(() => {
@@ -465,7 +493,39 @@ function applyRoom(room) {
   photoStatus.value = room.photoStatus || null
   photoReply.value = room.photoReply || null
   photoStepId.value = room.photoStepId || null
+  guidanceText.value = room.guidanceText || null
+  guidanceAt.value = room.guidanceAt || null
   helpAt.value = room.helpAt || null
+}
+// 子女发来的提示只提示一次：按房间记住“已看过的 guidanceAt”
+function guidanceSeenKey() {
+  return `bama_guidance_seen_${roomCode.value}`
+}
+function loadGuidanceSeen() {
+  try {
+    return Number(localStorage.getItem(guidanceSeenKey())) || 0
+  } catch {
+    return 0
+  }
+}
+function saveGuidanceSeen(v) {
+  try {
+    localStorage.setItem(guidanceSeenKey(), String(v))
+  } catch {
+    /* 忽略存储失败 */
+  }
+}
+function dismissGuidance() {
+  if (guidanceAt.value) {
+    lastGuidanceAt = guidanceAt.value
+    saveGuidanceSeen(guidanceAt.value)
+  }
+  guidanceOpen.value = false
+  stopVoice()
+}
+function speakGuidanceNow() {
+  if (!guidanceText.value) return
+  speakText(guidanceText.value)
 }
 // 重来一次：清空本房间的进度与照片（本地 + 云端一起清零）
 function resetAll() {
@@ -478,6 +538,9 @@ function resetAll() {
   photoReply.value = null
   photoStepId.value = null
   helpAt.value = null
+  guidanceText.value = null
+  guidanceAt.value = null
+  guidanceOpen.value = false
   finished.value = false
   pendingPhoto.value = null
   photoConfirmed.value = false
@@ -596,10 +659,71 @@ async function copyScript() {
     showToast('复制失败，请长按文字手动复制')
   }
 }
+async function copySearchTerm() {
+  if (!searchTerm.value) return
+  const ok = await copyText(searchTerm.value)
+  if (ok) {
+    searchCopied.value = true
+    showToast(`已复制“${searchTerm.value}”，去微信顶部搜索框粘贴`)
+    setTimeout(() => (searchCopied.value = false), 1800)
+  } else {
+    showToast('复制失败，请长按文字手动复制')
+  }
+}
 
 function pickVoice() {
   const voices = window.speechSynthesis.getVoices()
   return voices.find((v) => v.lang === 'zh-CN' || v.lang.startsWith('zh')) || null
+}
+// 朗读统一入口：带微信 WebView / iOS 静音下的兜底提示，避免老人点了没反应以为坏了
+function speakText(text) {
+  if (!text) return false
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    voiceHint.value = VOICE_FALLBACK_HINT
+    return false
+  }
+  clearTimeout(voiceFallbackTimer)
+  window.speechSynthesis.cancel()
+  voiceHint.value = ''
+  const token = ++speechToken
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = 'zh-CN'
+  u.rate = 0.95
+  const v = pickVoice()
+  if (v) u.voice = v
+  let started = false
+  u.onstart = () => {
+    started = true
+    if (token === speechToken) {
+      clearTimeout(voiceFallbackTimer)
+      voiceHint.value = ''
+    }
+  }
+  u.onend = () => {
+    if (token === speechToken) speaking.value = false
+  }
+  u.onerror = () => {
+    if (token === speechToken) {
+      speaking.value = false
+      voiceHint.value = VOICE_FALLBACK_HINT
+    }
+  }
+  speaking.value = true
+  try {
+    window.speechSynthesis.speak(u)
+  } catch {
+    speaking.value = false
+    voiceHint.value = VOICE_FALLBACK_HINT
+    return false
+  }
+  // 有些微信内置浏览器 / iOS 静音状态下 speak 不报错也不触发 onstart
+  voiceFallbackTimer = setTimeout(() => {
+    if (token === speechToken && !started) {
+      speaking.value = false
+      voiceHint.value = VOICE_FALLBACK_HINT
+    }
+  }, 1500)
+  return true
 }
 function toggleVoice() {
   if (!step.value) return
@@ -607,24 +731,12 @@ function toggleVoice() {
     stopVoice()
     return
   }
-  window.speechSynthesis.cancel()
-  const text = `${step.value.title}。${step.value.detail}。${step.value.script}`
-  utterance = new SpeechSynthesisUtterance(text)
-  utterance.lang = 'zh-CN'
-  utterance.rate = 0.95
-  const v = pickVoice()
-  if (v) utterance.voice = v
-  utterance.onend = () => {
-    speaking.value = false
-  }
-  utterance.onerror = () => {
-    speaking.value = false
-  }
-  speaking.value = true
-  window.speechSynthesis.speak(utterance)
+  speakText(`${step.value.title}。${step.value.detail}。${step.value.script}`)
 }
 function stopVoice() {
-  if (window.speechSynthesis) window.speechSynthesis.cancel()
+  speechToken++
+  clearTimeout(voiceFallbackTimer)
+  if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
   speaking.value = false
 }
 function showToast(msg) {
@@ -657,13 +769,16 @@ function setupSync() {
   teardownSync()
   if (!flow.value) return
   lastResetAt = loadResetMark()
+  lastGuidanceAt = loadGuidanceSeen()
+  // 双端同屏演示页用 local=1：同一浏览器内联动，不绑定本机房间也不写云端
+  const localDemo = route.query.local === '1'
   // 从分享链接带进来的房间号要落在本设备上，回首页再进才不会换成新房间
-  if (route.query.room) bindRoom(props.id, String(route.query.room))
+  if (route.query.room && !localDemo) bindRoom(props.id, String(route.query.room))
   sync = createSync({
     flowId: props.id,
     roomCode: roomCode.value,
     // 分享链接进来的房间立即连云端；从首页进入时等首屏渲染完再连，避免阻塞
-    autoConnect: route.query.room ? true : 'idle'
+    autoConnect: localDemo ? false : route.query.room ? true : 'idle'
   })
   syncMode.value = sync.mode.value
   // 拉取房间已有进度，与本地合并（不丢掉任一端已完成的步骤），再把合并结果发布上去
@@ -740,9 +855,10 @@ function previewWatch() {
   const url = buildWatchUrl(roomCode.value, props.id)
   window.open(url, '_blank', 'noopener')
 }
-const syncModeText = computed(() =>
-  syncMode.value === 'cloud' ? '🌐 云端同步' : '💻 本机记录中，连上子女后同步'
-)
+const syncModeText = computed(() => {
+  if (route.query.local === '1') return '💻 演示模式（同屏联动）'
+  return syncMode.value === 'cloud' ? '🌐 云端同步' : '💻 本机记录中，连上子女后同步'
+})
 
 watch(currentStep, () => {
   stopVoice()
@@ -763,12 +879,24 @@ watch(helpAt, (v, old) => {
   if (!v && old) showToast('子女已经看到求助，马上联系你')
 })
 
+// 子女发来新提示：弹大字卡片并自动朗读（同一条看过就不再重复弹）
+watch(guidanceAt, (v) => {
+  if (!v || v <= lastGuidanceAt || !guidanceText.value) return
+  lastGuidanceAt = v
+  guidanceOpen.value = true
+  speakText(guidanceText.value)
+})
+
 watch([() => props.id, roomCode], ([id], [prevId]) => {
   if (id !== prevId) {
     currentStep.value = 0
     imageError.value = false
-    stopVoice()
   }
+  stopVoice()
+  voiceHint.value = ''
+  guidanceOpen.value = false
+  guidanceText.value = null
+  guidanceAt.value = null
   // 流程或房间变了：进度按新房间重新读，再重建同步
   doneIds.value = loadDone()
   setupSync()
@@ -1461,5 +1589,99 @@ onUnmounted(() => {
 .privacy-link a {
   color: var(--color-primary);
   text-decoration: underline;
+}
+.fraud-warn {
+  margin: -6px 0 14px;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+}
+.guidance-pop {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 540px;
+  z-index: 150;
+  padding: 18px 18px 16px;
+  background: #fff8e6;
+  border: 3px solid #f0b46b;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+}
+.guidance-pop-head {
+  font-size: 16px;
+  font-weight: 700;
+  color: #92400e;
+}
+.guidance-pop-text {
+  margin-top: 8px;
+  font-size: 24px;
+  line-height: 1.6;
+  font-weight: 800;
+  color: #3b2a10;
+  overflow-wrap: anywhere;
+}
+.guidance-pop-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.guidance-pop-actions button {
+  flex: 1;
+  min-height: 52px;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: var(--radius);
+}
+.guidance-pop-actions .g-play {
+  background: #fff;
+  border: 2px solid #b45309;
+  color: #b45309;
+}
+.guidance-pop-actions .g-ok {
+  background: #b45309;
+  color: #fff;
+}
+.guidance-voice-hint,
+.voice-hint {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #92400e;
+}
+.search-copy-btn {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  margin-top: 12px;
+  padding: 10px 16px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f5f4a;
+  background: #eafaf4;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+}
+.hotline-btn {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  line-height: 46px;
+  margin-top: 12px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: #fff;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius);
+  text-decoration: none;
 }
 </style>

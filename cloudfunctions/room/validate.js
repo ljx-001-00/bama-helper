@@ -50,6 +50,8 @@ function sanitizeRoom(input) {
       photoStepId: nullableText(input.photoStepId, MAX_ID),
       photoAt: nullableTime(input.photoAt),
       currentStepId: nullableText(input.currentStepId, MAX_ID),
+      guidanceText: nullableText(input.guidanceText, 160),
+      guidanceAt: nullableTime(input.guidanceAt),
       helpAt: nullableTime(input.helpAt),
       resetAt: nullableTime(input.resetAt),
       rev: typeof input.rev === 'number' && input.rev >= 0 ? Math.min(Math.floor(input.rev), 1e9) : 0

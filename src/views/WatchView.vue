@@ -88,6 +88,7 @@
           {{ aiLoading ? '🤖 正在识别…' : '🤖 让 AI 帮我看看' }}
         </button>
         <p class="ai-result" v-if="aiText">{{ aiText }}</p>
+        <p class="ai-forward" v-if="aiText">已填到下面「给爸妈发一句提示」，可以改一改再发给爸妈</p>
         <p class="ai-result muted" v-else-if="aiTried && !aiLoading">
           AI 暂时没连上<template v-if="aiError">（{{ aiError }}）</template>，上面的提示也可以照着看，或者直接点「重拍一张」
         </p>
@@ -107,6 +108,27 @@
         <p class="photo-done" v-else-if="photoStatus === 'approved'">✅ 你已确认可以</p>
         <p class="photo-done retake" v-else-if="photoStatus === 'retake'">
           已请他重拍<span v-if="photoReply"> · 你说了「{{ photoReply }}」</span>
+        </p>
+      </div>
+
+      <div class="guidance-card" v-if="!allDone">
+        <div class="guidance-head">📣 给爸妈发一句提示</div>
+        <p class="guidance-desc">
+          发出去后，爸妈的操作端会弹出大字卡片并自动朗读。可以先用上面的 AI 看图，也可以自己写一句。
+        </p>
+        <textarea
+          v-model="guidanceDraft"
+          class="guidance-input"
+          rows="2"
+          maxlength="120"
+          placeholder="比如：点右上角绿色按钮"
+          aria-label="给爸妈发一句提示"
+        ></textarea>
+        <button class="guidance-send" :disabled="!guidanceDraft.trim()" @click="sendGuidance">
+          📣 发给爸妈屏幕并朗读
+        </button>
+        <p class="guidance-status" v-if="guidanceAt">
+          已发到爸妈屏幕：{{ guidanceText }}
         </p>
       </div>
 
@@ -154,6 +176,9 @@ const photo = ref(null)
 const photoStatus = ref(null)
 const photoReply = ref(null)
 const photoStepId = ref(null)
+const guidanceText = ref(null)
+const guidanceAt = ref(null)
+const guidanceDraft = ref('')
 const helpAt = ref(null)
 const currentStepId = ref(null)
 const zoom = ref(false)
@@ -177,7 +202,12 @@ function disconnectSync() {
 }
 function connectSync() {
   if (!flow.value) return
-  sync = createSync({ flowId: flowId.value, roomCode: roomCode.value })
+  sync = createSync({
+    flowId: flowId.value,
+    roomCode: roomCode.value,
+    // 双端同屏演示页用 local=1：同一浏览器内联动，不往云端写测试数据
+    autoConnect: route.query.local === '1' ? false : true
+  })
   mode.value = sync.mode.value
   // WatchView 以房间真值为准（直接替换显示）
   unsub = sync.subscribe((room) => {
@@ -186,6 +216,8 @@ function connectSync() {
     photoStatus.value = room.photoStatus || null
     photoReply.value = room.photoReply || null
     photoStepId.value = room.photoStepId || null
+    guidanceText.value = room.guidanceText || null
+    guidanceAt.value = room.guidanceAt || null
     helpAt.value = room.helpAt || null
     currentStepId.value = room.currentStepId || null
   })
@@ -210,6 +242,9 @@ watch([roomCode, flowId], () => {
   photoStatus.value = null
   photoReply.value = null
   photoStepId.value = null
+  guidanceText.value = null
+  guidanceAt.value = null
+  guidanceDraft.value = ''
   helpAt.value = null
   currentStepId.value = null
   aiText.value = ''
@@ -305,11 +340,24 @@ async function askAi() {
 function ackHelp() {
   sync?.clearHelp()
 }
+
+// 子女给爸妈的一句话提示：AI 建议自动填进输入框，也可以自己改
+function sendGuidance() {
+  const text = guidanceDraft.value.trim()
+  if (!text) return
+  sync?.setGuidance(text)
+}
+watch(aiText, (v) => {
+  if (v) guidanceDraft.value = v
+})
 const progressPct = computed(() =>
   flow.value ? Math.round((doneCount.value / flow.value.steps.length) * 100) : 0
 )
 const modeText = computed(() => (mode.value === 'cloud' ? '🌐 云端同步' : '💻 本地演示'))
-const liveText = computed(() => (mode.value === 'cloud' ? '约 2 秒同步一次' : '同设备演示中'))
+const liveText = computed(() => {
+  if (route.query.local === '1') return '同屏联动中'
+  return mode.value === 'cloud' ? '约 2 秒同步一次' : '同设备演示中'
+})
 
 function goHome() {
   router.push({ name: 'home' })
@@ -637,6 +685,64 @@ function openGuide() {
 .ai-result.muted {
   color: var(--color-text-muted);
   border-left-color: var(--color-border);
+}
+.ai-forward {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-primary-dark);
+  font-weight: 600;
+}
+.guidance-card {
+  margin: 20px 0 8px;
+  padding: 16px;
+  background: #fff8e6;
+  border: 2px solid #f0b46b;
+  border-radius: var(--radius-lg);
+}
+.guidance-head {
+  font-size: 18px;
+  font-weight: 800;
+  color: #92400e;
+}
+.guidance-desc {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #7c4a03;
+}
+.guidance-input {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-family: inherit;
+  line-height: 1.6;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #f0b46b;
+  border-radius: var(--radius);
+  resize: vertical;
+}
+.guidance-send {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+  background: #b45309;
+  border-radius: var(--radius);
+}
+.guidance-send:disabled {
+  opacity: 0.45;
+}
+.guidance-status {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #92400e;
+  overflow-wrap: anywhere;
 }
 .ai-privacy {
   margin-top: 6px;
